@@ -1251,15 +1251,23 @@ async def generate(request: Request):
         inp.pop(k, None)
     if inp.get("family") not in H.models_info()["families"]:
         raise HTTPException(400, "unknown family")
-    v = H.prompt_violation(inp.get("prompt"), inp.get("family") in H.SFW_FAMILIES)
+    imgs = inp.get("images") or []
+    for it in imgs:
+        if "path" not in it or not can_file(request, it["path"]):
+            raise HTTPException(403, "you can only use your own pictures")
+    if any(ST.file_is_adult(it["path"]) for it in imgs):
+        # pictures from the 18+ section stay there; the one exception is the owner's studio (Ivan, 29 Nov 2026):
+        # the job then counts as 18+ — 18+ prompt rules, the age check on the output, results only under adult/
+        if not is_admin(request):
+            raise HTTPException(403, "pictures from the 18+ section stay there")
+        if any(ST.is_upload(it["path"]) for it in imgs):
+            raise HTTPException(403, "an 18+ picture can't be mixed with real photos")
+        inp["_adult"] = True
+    v = H.prompt_violation(inp.get("prompt"), inp.get("family") in H.SFW_FAMILIES and not inp.get("_adult"))
     if v:
         ST.event("prompt_refused", me(request)["id"], {"family": inp.get("family")})
         raise HTTPException(400, "Prompt refused: content involving minors is not allowed")
-    for it in inp.get("images") or []:
-        if "path" not in it or not can_file(request, it["path"]):
-            raise HTTPException(403, "you can only use your own pictures")
-        if ST.file_is_adult(it["path"]):
-            raise HTTPException(403, "pictures from the 18+ section stay there")
+    for it in imgs:
         if ST.is_upload(it["path"]):
             inp["_real"] = True
     if inp.get("_real"):          # a real photo: everyday models only, no LoRAs, no sexual words (handler re-checks)
