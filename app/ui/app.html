@@ -888,6 +888,7 @@ function hNode(n, label) {
   if (n.startsWith('say:')) return hAsk(n.slice(4), true);
   if (n.startsWith('alq:')) return haAnswer(n.slice(4), true);
   if (n.startsWith('alto:')) return haMoveTo(n.slice(5));
+  if (n === 'alnew') { LS.set('haDraft', null); S.ha = null; return hAlbum(); }
   if (n.startsWith('quick:')) { const [, w, o] = n.split(':'); S.hPre = { who: +w }; return hNode('occ:' + o); }
   if (sec) return hPip({ t: secById(sec).sub, ex: hTasks(sec).map((k) => [sec, k.id]) });
 }
@@ -919,7 +920,11 @@ const HA_MIN = 4, HA_MAX = 30;
 function haNew(title) { S.ha = { title: title || '', photos: [], busy: {}, x: null, qi: 0, ans: [], sel: null, editCh: null, list: (S.ha || {}).list }; }
 function hAlbum(say, title) {
   if (S.screen !== 'home') { if (!S.hm) S.hm = []; go('home', { sec: null }); }
-  if (!S.ha || (S.ha.x && S.ha.x.status !== 'draft')) haNew(title);
+  if (S.ha && S.ha.x && S.ha.x.status === 'draft' && !say) {
+    S.ha.sel = null; S.ha.editCh = null; S.hWant = '';
+    return hPip({ t: L(`Let’s continue “${S.ha.x.title}”. Tap a photo to change it, or bring it to life.`, `Продолжим альбом «${S.ha.x.title}». Нажмите на фото, чтобы поправить, или оживляйте.`, `Lanjutkan “${S.ha.x.title}”.`), al: 'order', opts: [[L('Start a new album', 'Начать новый альбом', 'Album baru'), 'alnew']] });
+  }
+  if (!S.ha || (S.ha.x && S.ha.x.status !== 'draft') || say) haNew(title);
   else if (title) S.ha.title = String(title).slice(0, 60);
   hRemember('memory', 'album');
   api('/api/albums').then((l) => { S.ha.list = l.filter((x) => x.status === 'ready').slice(0, 4); hDraw(); }).catch(() => {});
@@ -979,7 +984,7 @@ async function haLook() {
   if (n < HA_MIN) return toast(L('At least 4 photos, please.', 'Нужно хотя бы 4 фото.', 'Minimal 4 foto.'));
   hMe(L(`Here are my photos (${n})`, `Вот мои фото (${n})`, `Ini foto-fotoku (${n})`));
   hPip({ t: L('Looking at your photos… about a minute.', 'Смотрю ваши фото… это около минуты.', 'Sedang melihat foto Anda… sekitar semenit.'), al: 'wait' });
-  try { a.x = await api('/api/albums', { title: a.title, photos: a.photos.map((u) => u.path), lang: S.lang }); }
+  try { a.x = await api('/api/albums', { title: a.title, photos: a.photos.map((u) => u.path), lang: S.lang }); LS.set('haDraft', a.x.id); }
   catch (x) { hPip({ t: x.message, al: 'up' }); return; }
   const t0 = Date.now();
   while (a.x.status === 'planning' && Date.now() - t0 < 240000) {
@@ -1074,7 +1079,7 @@ async function haAct(act, d) {
       hPip({ t: L(`Started! About ${mins} minutes. You can close the app — I will tell you when it is ready, and it will be in “My works”.`,
         `Начал! Это примерно ${mins} минут. Можно закрыть приложение — я скажу, когда будет готово, и альбом будет в «Моих работах».`,
         `Mulai! Sekitar ${mins} menit. Boleh tutup aplikasi — album akan ada di “Karya saya”.`), al: 'making' });
-      LS.set('haMaking', a.x.id); haPoll(); break; }
+      LS.set('haDraft', null); LS.set('haMaking', a.x.id); haPoll(); break; }
     case 'haBack': if (a.x.status === 'draft') haOrder(''); else hPip({ t: L('Your album is being made:', 'Альбом делается:', 'Album sedang dibuat:'), al: 'making' }); break;
     case 'haBook': alNew(); S.al.x = a.x; S.al.view = 'book'; go('album', { sec: 'memory', task: 'album' }); break;
     case 'haOpen': try { const x = await api('/api/albums/' + d.v); alNew(); S.al.x = x; S.al.view = x.status === 'ready' ? 'book' : 'making'; go('album', { sec: 'memory', task: 'album' }); if (x.status !== 'ready') alPoll(); } catch (x) { toast(x.message); } break;
@@ -1091,6 +1096,7 @@ async function haPoll() {
   }
   hDraw(); haPoll.t = setTimeout(haPoll, 4000);
 }
+setTimeout(() => { const d = LS.get('haDraft', null); if (d && !S.ha) api('/api/albums/' + d).then((x) => { if (x.status === 'draft' && !S.ha) { haNew(); S.ha.x = x; } else LS.set('haDraft', null); }).catch(() => LS.set('haDraft', null)); }, 1200);
 setTimeout(() => { const id = LS.get('haMaking', null); if (!id || S.ha) return;
   api('/api/albums/' + id).then((x) => { if (x.status === 'making') { haNew(); S.ha.x = x; haPoll(); } else LS.set('haMaking', null); }).catch(() => {}); }, 1500);
 document.addEventListener('change', async (e) => {
