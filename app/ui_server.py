@@ -8,7 +8,7 @@ cookie keeps them signed in. Everyone sees only their own jobs, results and movi
 The admin page (/admin) needs the admin password ($ZC_ADMIN_PASSWORD or <volume>/zc/state/admin_password.txt);
 signing in with it makes you the owner account, which sees everything.
 """
-import asyncio, base64, glob, hashlib, hmac, json, os, queue, re, secrets, sys, threading, time, traceback, uuid, mimetypes
+import asyncio, base64, random, glob, hashlib, hmac, json, os, queue, re, secrets, sys, threading, time, traceback, uuid, mimetypes
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import zc_paths as P
@@ -255,12 +255,67 @@ def worker():
 
 def _comic_after(job):
     m = job["input"].get("_comic")
-    if not m or job["status"] != "done":
+    if not m:
         return
-    want = "video" if m["role"].startswith("clip:") else "image"
-    for o in (job.get("result") or {}).get("outputs", []):
-        if o.get("type") == want and (want == "image" or o["path"].lower().endswith(".mp4")):
-            ST.add_comic_file(o["path"], m["id"], m["role"])
+    if job["status"] == "done":
+        want = "video" if m["role"].startswith("clip:") else "image"
+        for o in (job.get("result") or {}).get("outputs", []):
+            if o.get("type") == want and (want == "image" or o["path"].lower().endswith(".mp4")):
+                ST.add_comic_file(o["path"], m["id"], m["role"])
+    c = ST.comic(m["id"])
+    if c and c["data"].get("auto"):
+        _comic_auto_step(c, m["role"], job)
+
+
+AUTO_TRIES = 2
+
+
+def _comic_auto_step(c, role, job=None):
+    """Pip's hands-off run (after the user said "make it" in the chat): heroes -> pictures -> clips with voices -> the film.
+    Runs in the worker after every job of this comic; a step that failed is tried once more, then skipped."""
+    cid, d = c["id"], c["data"]
+    uid = c["user_id"]
+    files = ST.comic_files(cid)
+    tries = d.setdefault("auto_tries", {})
+    if job is not None and not (job["status"] == "done" and any(files.get(role, []))):
+        tries[role] = tries.get(role, 0) + 1
+        ST.save_comic(cid, d)
+        if tries[role] < AUTO_TRIES and job["status"] != "cancelled":
+            enqueue(dict(job["input"], seed=random.randint(1, 10 ** 6)), uid)     # one more take with another seed
+            return
+    busy = any((JOBS[k]["input"].get("_comic") or {}).get("id") == cid for k in ORDER if JOBS[k]["status"] in ("queued", "running"))
+    if busy:
+        return
+    out = _comic_out(c)["data"]
+    gave_up = lambda r: tries.get(r, 0) >= AUTO_TRIES
+    heroes = [ch for ch in out["characters"] if not ch.get("portrait") and not gave_up("cast:" + ch["id"])]
+    if heroes:
+        _cast(cid, c, heroes, ST.user(uid))
+        return
+    todo = [i for i, p in enumerate(out["panels"]) if not p["image"] and not gave_up(f"panel:{i}")]
+    if todo:
+        for i in todo:
+            enqueue(dict(CM.panel_input(c["style"], out, i), _comic={"id": cid, "role": f"panel:{i}"}), uid)
+        return
+    if out.get("kind") in ("film", "us"):
+        todo = [i for i, p in enumerate(out["panels"]) if p["image"] and not p["clip"] and not gave_up(f"clip:{i}")]
+        if todo:
+            lang = out.get("lang") or "en"
+            for i in todo:
+                enqueue(dict(CM.clip_input(c["style"], out, i, lang), _comic={"id": cid, "role": f"clip:{i}"}), uid)
+            return
+        clips = [p["clip"] for p in out["panels"] if p["clip"]]
+        if clips and not out.get("film"):
+            key = f"video/film/{cid}_{int(time.time())}.mp4"            # joined from gated clips only
+            try:
+                _montage([_media(k) for k in clips], os.path.join(OUT, key), False, True)
+                ST.add_file(key, uid, None, "video")
+                ST.add_comic_file(key, cid, "film")
+            except Exception:
+                traceback.print_exc()
+    d["auto"] = False
+    d["auto_done"] = time.time()
+    ST.save_comic(cid, d)
 
 
 def _album_after(job):
@@ -921,10 +976,11 @@ async def comic_create(request: Request):
     cid = ST.add_comic(u["id"], style or d.get("style") or "toon2d", d)
     c = ST.comic(cid)
     ST.event("comic_new", u["id"], {"id": cid, "panels": len(d["panels"]), "kind": kind})
-    try:
-        _cast(cid, c, d["characters"], u)
-    except HTTPException:
-        pass                                   # over the daily limit: the page shows the heroes without pictures
+    if b.get("cast", True):                  # Pip's talk sends cast=false: nothing is drawn before the user says "make it"
+        try:
+            _cast(cid, c, d["characters"], u)
+        except HTTPException:
+            pass                               # over the daily limit: the page shows the heroes without pictures
     return _comic_out(ST.comic(cid))
 
 
@@ -1035,6 +1091,21 @@ async def comic_animate(cid: str, request: Request):
     ST.drop_comic_role(cid, "film")
     return {"jobs": [enqueue(dict(CM.clip_input(c["style"], d, i, d.get("lang") or "en"), _comic={"id": cid, "role": f"clip:{i}"}), u["id"])
                      for i in idx]}
+
+
+@app.post("/api/comics/{cid}/auto")
+async def comic_auto(cid: str, request: Request):
+    """"make it" from Pip's chat: the server draws the heroes, the pictures, voices the scenes and joins the film by itself"""
+    c = _comic_or_404(request, cid)
+    d = c["data"]
+    u = me(request)
+    n = len(d["panels"])
+    _limit_ok(u, len(d["characters"]) + n * (2 if d.get("kind") in ("film", "us") else 1))
+    d["auto"], d["auto_tries"] = True, {}
+    ST.save_comic(cid, d)
+    ST.event("comic_auto", u["id"], {"id": cid, "panels": n})
+    await asyncio.to_thread(_comic_auto_step, ST.comic(cid), "")
+    return _comic_out(ST.comic(cid))
 
 
 @app.post("/api/comics/{cid}/film")
