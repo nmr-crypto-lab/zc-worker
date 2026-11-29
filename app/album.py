@@ -66,8 +66,10 @@ def mine(uid):
 
 def create(uid, title, photos, lang):
     """photos: [{"path", "file"(absolute), "w", "h"}]"""
+    """the album starts as a draft: Claude looks and plans (status planning -> draft), the user answers a few questions and
+    checks the order, and only start() makes the jobs (status making -> ready)"""
     a = {"id": uuid.uuid4().hex[:12], "user": uid, "title": (title or "").strip()[:60], "lang": lang, "created": time.time(),
-         "share": secrets.token_urlsafe(9), "status": "making", "stage": "sort", "sub": "",
+         "share": secrets.token_urlsafe(9), "status": "planning", "stage": "sort", "sub": "", "say": "", "questions": [],
          "photos": [{"orig": p["path"], "path": p["path"], "w": p["w"], "h": p["h"]} for p in photos], "chapters": [], "video": None}
     save(a)
     return a
@@ -76,11 +78,50 @@ def create(uid, title, photos, lang):
 # ------------------------------------------------------------------ 1. chapters and captions (Claude sees the photos)
 PLAN = """You arrange a family photo album. You get the photos numbered from 0. Return ONLY JSON:
 {"title": "a warm album title if the user gave none (max 5 words)", "years": "e.g. 1975 — 2024, or empty if you can't tell",
+ "say": "one or two short friendly sentences to the user about what you see and how you grouped it (e.g. 'I see a wedding, summers at the dacha and big family dinners. I made 4 chapters, old photos first.')",
  "chapters": [{"title": "short chapter title (2–4 words)", "photos": [indexes in a nice order]}],
  "photos": {"<index>": {"caption": "a short warm caption, max 6 words, like a handwritten note in an album; empty for some photos",
-                       "old": true if it is an old/scanned/damaged/faded photo that needs cleaning, "motion": "how this exact photo could gently come alive in 3 seconds, one short phrase in English (e.g. 'she laughs and looks at him', 'the dog wags its tail', 'leaves move in the wind')"}}}
-Rules: every photo in exactly one chapter; 2–6 chapters, chronological when you can tell (old photos first); captions in LANG;
-never guess names, ages or relationships you can't see — prefer neutral captions ("Summer by the lake", "All together"); no jokes about looks."""
+                       "old": true if it is an old/scanned/damaged/faded photo that needs cleaning, "motion": "how this exact photo could gently come alive in 3 seconds, one short phrase in English (e.g. 'she laughs and looks at him', 'the dog wags its tail', 'leaves move in the wind')"}},
+ "questions": [{"q": "a short question", "photo": index or null, "options": ["2–4 very short possible answers"]}]}
+Rules: every photo in exactly one chapter; 2–6 chapters, chronological when you can tell (old photos first); say, captions, questions in LANG;
+never guess names, ages or relationships you can't see — prefer neutral captions ("Summer by the lake", "All together"); no jokes about looks.
+Questions: 0 to 3, only when the answer would clearly make the album warmer — who is on a key photo (e.g. the wedding couple), roughly when it was,
+who the album is for or the occasion. Never ask about something you can see. Options are optional; never offer names as options."""
+
+REFINE = """You arrange a family photo album. Here is the current plan as JSON and the user's answers to your questions.
+Update the album with what the user told you: use names and relations in captions where they fit (e.g. "Mum and Dad, 1975"),
+the occasion or the person it is for in the title, years if they told you. Keep chapters and order unless an answer clearly asks to change them.
+Return ONLY JSON: {"title": "...", "years": "...", "say": "one short friendly sentence (in LANG)",
+ "chapters": [{"title": "...", "photos": [indexes]}], "captions": {"<index>": "caption, max 7 words"}}
+Captions, titles and say in LANG; never invent facts the user did not give."""
+
+
+def _clean_questions(qs, n):
+    out = []
+    for q in (qs or [])[:3]:
+        if not isinstance(q, dict) or not str(q.get("q") or "").strip():
+            continue
+        ph = q.get("photo")
+        ph = int(ph) if str(ph).isdigit() and int(ph) < n else None
+        out.append({"q": str(q["q"]).strip()[:140], "photo": ph,
+                    "options": [str(o).strip()[:30] for o in (q.get("options") or []) if str(o).strip()][:4]})
+    return out
+
+
+def _chapters(raw, n, skip=()):
+    seen, chapters = set(skip), []
+    for ch in raw or []:
+        idx = [int(i) for i in ch.get("photos") or [] if str(i).isdigit() and int(i) < n and int(i) not in seen]
+        seen.update(idx)
+        if idx:
+            chapters.append({"title": str(ch.get("title") or "")[:40], "photos": idx})
+    rest = [i for i in range(n) if i not in seen]
+    if rest:
+        if chapters:
+            chapters[-1]["photos"] += rest
+        else:
+            chapters = [{"title": "", "photos": rest}]
+    return chapters
 
 
 def _thumb_b64(file, side=640):
@@ -105,28 +146,62 @@ def plan(a, files):
     except Exception as e:
         print("[album] plan failed:", repr(e)[:200], flush=True)
         d = {}
-    seen, chapters = set(), []
-    for ch in d.get("chapters") or []:
-        idx = [int(i) for i in ch.get("photos") or [] if str(i).isdigit() and int(i) < n and int(i) not in seen]
-        seen.update(idx)
-        if idx:
-            chapters.append({"title": str(ch.get("title") or "")[:40], "photos": idx})
-    rest = [i for i in range(n) if i not in seen]
-    if rest:
-        if chapters:
-            chapters[-1]["photos"] += rest
-        else:
-            chapters = [{"title": "", "photos": rest}]
     info = d.get("photos") or {}
     for i, p in enumerate(a["photos"]):
         x = info.get(str(i)) or {}
         p["caption"] = str(x.get("caption") or "")[:60]
         p["old"] = bool(x.get("old"))
         p["motion"] = re.sub(r"[^\w ,.'-]", "", str(x.get("motion") or ""))[:120]
-    a["chapters"] = chapters
+    a["chapters"] = _chapters(d.get("chapters"), n)
     a["sub"] = str(d.get("years") or "")[:20]
+    a["say"] = str(d.get("say") or "")[:300]
+    a["questions"] = _clean_questions(d.get("questions"), n)
     if not a["title"]:
         a["title"] = str(d.get("title") or "")[:60]
+
+
+def refine(a, answers):
+    """answers: [{"q", "a"}] -> names, years and the occasion go into the captions and the title (text only, no photos again)"""
+    answers = [{"q": str(x.get("q") or "")[:140], "a": str(x.get("a") or "").strip()[:200]} for x in answers or [] if str(x.get("a") or "").strip()]
+    a["questions"] = []
+    if not answers:
+        return
+    n = len(a["photos"])
+    cur = {"title": a["title"], "years": a["sub"], "chapters": a["chapters"],
+           "photos": {str(i): {"caption": p.get("caption", ""), "old": p.get("old", False)} for i, p in enumerate(a["photos"])}}
+    try:
+        d = llm.ask_json(REFINE.replace("LANG", LANGS.get(a["lang"], "English")),
+                         "Current plan:\n" + json.dumps(cur, ensure_ascii=False) + "\n\nAnswers:\n" + json.dumps(answers, ensure_ascii=False),
+                         max_tokens=2500)
+    except Exception as e:
+        print("[album] refine failed:", repr(e)[:200], flush=True)
+        return
+    if d.get("chapters"):
+        a["chapters"] = _chapters(d["chapters"], n, {i for i, p in enumerate(a["photos"]) if p.get("skip")})
+    for k, c in (d.get("captions") or {}).items():
+        if str(k).isdigit() and int(k) < n:
+            a["photos"][int(k)]["caption"] = str(c or "")[:60]
+    a["title"] = str(d.get("title") or a["title"])[:60]
+    a["sub"] = str(d.get("years") or a["sub"])[:20]
+    a["say"] = str(d.get("say") or "")[:300]
+
+
+def edit(a, b):
+    """the user's own changes before start: title, chapter titles and order, captions"""
+    n = len(a["photos"])
+    if isinstance(b.get("title"), str):
+        a["title"] = b["title"].strip()[:60]
+    if isinstance(b.get("removed"), list):
+        for i in b["removed"]:
+            if str(i).isdigit() and int(i) < n:
+                a["photos"][int(i)]["skip"] = True
+        if sum(1 for p in a["photos"] if not p.get("skip")) < 2:
+            raise ValueError("keep at least 2 photos")
+    skip = {i for i, p in enumerate(a["photos"]) if p.get("skip")}
+    a["chapters"] = _chapters(b["chapters"] if isinstance(b.get("chapters"), list) else a["chapters"], n, skip)
+    for k, c in (b.get("captions") or {}).items():
+        if str(k).isdigit() and int(k) < n:
+            a["photos"][int(k)]["caption"] = str(c or "").strip()[:60]
 
 
 # ------------------------------------------------------------------ 2. jobs for every photo
@@ -150,8 +225,19 @@ def alive_input(a, i, safe_motion):
             "_real": True, "loras": {}, "_album": {"id": a["id"], "idx": i, "step": "alive"}}
 
 
+def active(a):
+    """the photos that stay in the album (the user can drop some before start)"""
+    return [i for ch in a["chapters"] for i in ch["photos"]]
+
+
+def minutes(a):
+    """rough wait on one GPU: ~1.5 min per living photo, ~0.5 more for each old one to clean up"""
+    ids = active(a)
+    return max(3, round(1.5 * len(ids) + 0.5 * sum(1 for i in ids if a["photos"][i].get("old"))))
+
+
 def progress(a):
-    ph = a["photos"]
+    ph = [a["photos"][i] for i in active(a)]
     alive = sum(1 for p in ph if p.get("video") or p.get("failed"))
     olds = [p for p in ph if p.get("old")]
     return {"sorted": a["stage"] != "sort", "restored": a["stage"] != "sort" and all(p.get("restored") or p.get("failed") or p.get("video") for p in olds),
@@ -160,7 +246,11 @@ def progress(a):
 
 def out(a, url=lambda p: p):
     o = {"id": a["id"], "title": a["title"], "sub": a["sub"], "status": a["status"], "share": a["share"], "video": a.get("video")}
-    if a["status"] != "ready":
+    if a["status"] in ("planning", "draft"):
+        o["say"], o["questions"], o["minutes"] = a.get("say", ""), a.get("questions", []), minutes(a) if a["chapters"] else 0
+        o["chapters"] = [{"title": ch["title"], "photos": [{"i": i, "path": url(a["photos"][i]["path"]), "caption": a["photos"][i].get("caption", ""),
+                                                            "old": a["photos"][i].get("old", False)} for i in ch["photos"]]} for ch in a["chapters"]]
+    elif a["status"] != "ready":
         o["progress"] = progress(a)
     else:
         o["chapters"] = [{"title": ch["title"], "pages": [{"path": url(a["photos"][i]["path"]), "video": url(a["photos"][i]["video"]) if a["photos"][i].get("video") else None,

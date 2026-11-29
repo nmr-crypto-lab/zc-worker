@@ -127,6 +127,23 @@ svg.pip{cursor:pointer}
 .hbub::before{content:"";position:absolute;left:50%;top:-8px;margin-left:-9px;border:9px solid transparent;border-top:0;border-bottom-color:var(--card)}
 .hme{align-self:flex-end;background:var(--acc-bg);border-radius:16px 16px 4px 16px;padding:7px 12px;font-size:15px;font-weight:700;max-width:85%;order:-1;margin-bottom:-2px}
 .hx{display:flex;flex-direction:column;gap:10px;width:100%;align-items:center;transition:opacity .35s,transform .35s}.hx.later{opacity:0;transform:translateY(8px);pointer-events:none}
+/* the album made in the chat with Pip */
+.haw{width:100%;text-align:left}.haw .algrid{grid-template-columns:repeat(4,1fr);gap:6px}.haw .algrid .upslot{border-radius:12px;font-size:12px;gap:4px;padding:4px}
+.hach{margin-top:10px}.hach:first-child{margin-top:0}
+.hachT{border:0;background:none;padding:2px 0;font:inherit;font-size:17px;font-weight:900;color:#6b4a2b;cursor:pointer;text-align:left}
+.hachT small{font-weight:700;color:var(--muted);font-size:13px;margin-left:6px}
+.hagrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+.haph{position:relative;border:0;padding:0;background:#fff;border-radius:12px;overflow:hidden;cursor:pointer;box-shadow:0 1px 4px rgba(23,32,51,.14);text-align:left;font:inherit;display:flex;flex-direction:column}
+.haph img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block}
+.haph .hacap{font-family:Caveat,cursive;font-size:17px;line-height:1.05;padding:3px 6px 5px;color:#4a3826;min-height:22px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.haph .haold{position:absolute;left:5px;top:5px;background:rgba(255,255,255,.92);border-radius:9px;font-size:11px;font-weight:800;padding:2px 6px;color:#6b4a2b}
+.haph .han{position:absolute;right:5px;top:5px;background:rgba(0,0,0,.55);color:#fff;border-radius:9px;font-size:12px;font-weight:900;padding:1px 7px}
+.haph.on{outline:4px solid var(--cta);outline-offset:-1px}
+.hatools{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding:10px;background:#fff7ef;border-radius:14px}
+.hatools .chip{min-height:42px;font-size:15px}
+.hastrip{display:flex;gap:4px;overflow:hidden;margin-top:4px}.hastrip img{width:46px;height:46px;border-radius:8px;object-fit:cover;flex-shrink:0}
+.bar .ind{animation:haind 1.4s ease-in-out infinite}@keyframes haind{0%,100%{margin-left:0}50%{margin-left:60%}}
+.haq img{width:120px;height:120px;border-radius:14px;object-fit:cover;box-shadow:0 2px 8px rgba(23,32,51,.15)}
 .pl .eh{display:none}.pl.happy .eo{display:none}.pl.happy .eh{display:block}
 .pl .glow{opacity:0;transition:opacity .4s}.pl.happy .glow{opacity:1}
 .pl.talk .body{animation:ptalk .34s ease-in-out infinite alternate}@keyframes ptalk{from{transform:scale(1,1)}to{transform:scale(1.03,.96)}}
@@ -811,6 +828,8 @@ function hStage() {
       <div style="min-width:0;flex-grow:1;text-align:left"><div style="font-size:16px;font-weight:900;line-height:1.15">${esc(k.t)}</div>${o.cap ? `<div style="font-family:Caveat,cursive;font-size:22px;line-height:1.05;color:var(--cta)">${esc(o.cap)}</div>` : ''}
       ${(o.more || []).length ? `<div class="small" style="margin-top:2px">${esc(L('or ', 'или ', 'atau '))}${o.more.map(([s2, t2, l2]) => `<button class="lnk" data-act="hGo" data-sec="${s2}" data-task="${t2}" data-pre="${pre}">${esc(l2)}</button>`).join(', ')}</div>` : ''}</div>
       <button class="btn" style="width:auto;min-height:44px;padding:0 18px;font-size:16px;flex-shrink:0" data-act="hGo" data-sec="${o.sec}" data-task="${o.task}" data-pre="${pre}">${esc(L('Make', 'Делаем', 'Buat'))}</button></div>`; }
+  if (m.al && li === hm.length - 1) x += haWidget(m.al, m);
+  else if (li === hm.length - 1 && !S.hTyping && S.ha && S.ha.x && ['draft', 'making'].includes(S.ha.x.status) && !m.offer && !m.ex) x += `<button class="lnk" data-act="haBack">${esc(L('Back to the album', 'Вернуться к альбому', 'Kembali ke album'))}</button>`;
   if (m.opts && li === hm.length - 1) x += `<div class="chips" style="justify-content:center">${m.opts.map((o) => typeof o === 'string' ? [o, 'say:' + o] : o).map(([l, n]) => `<button class="chip" data-act="hNode" data-v="${esc(n)}" data-l="${esc(l)}">${esc(l)}</button>`).join('')}</div>`;
   return `${me ? `<div class="hme">${esc(me.t)}</div>` : ''}
     <div class="hbub">${S.hTyping ? '<span class="typing" style="display:inline-flex;padding:4px 0!important;box-shadow:none;background:none"><i></i><i></i><i></i></span>' : `<span id="htext" data-full="${esc(m.t || '')}">${typing ? '' : esc(m.t || '')}</span>`}</div>
@@ -867,25 +886,219 @@ function hNode(n, label) {
     return hPip({ t: L('Here it is:', 'Вот такая:', 'Seperti ini:'), offer: { sec: 'greet', task: 'gifcard', more: S.hMore || [], pre, cap: pre.textOwn || cap } });
   }
   if (n.startsWith('say:')) return hAsk(n.slice(4), true);
+  if (n.startsWith('alq:')) return haAnswer(n.slice(4), true);
+  if (n.startsWith('alto:')) return haMoveTo(n.slice(5));
   if (n.startsWith('quick:')) { const [, w, o] = n.split(':'); S.hPre = { who: +w }; return hNode('occ:' + o); }
   if (sec) return hPip({ t: secById(sec).sub, ex: hTasks(sec).map((k) => [sec, k.id]) });
 }
 async function hAsk(v, shown) {
   if (!shown) hMe(v); else S.hm.forEach((m) => { m.opts = null; });
   if (S.hWant === 'name') return hNode('name:' + v.trim().slice(0, 30).replace(/^./, (c) => c.toUpperCase()));
+  if (S.hWant === 'alq') return haAnswer(v.trim());
+  if (S.hWant === 'alcap') return haCaption(v.trim());
   S.hTyping = true; hDraw();
   try {
     const r = await api('/api/pip', { messages: S.hm.filter((m) => m.t).map((m) => ({ me: !!m.me, t: m.t })), lang: S.lang, hist: LS.get('hist', []).slice(0, 5).map((x) => x.sec + '/' + x.task) });
     S.hTyping = false;
     if (r.offer && r.offer.pre && r.offer.pre.textOwn) r.offer.cap = r.offer.pre.textOwn;
     if (r.offer && r.offer.more) r.offer.more = r.offer.more.map(([s2, t2]) => [s2, t2, ((taskById(s2, t2) || {}).t || '').toLowerCase()]);
+    if (r.offer && r.offer.task === 'album') { hAlbum(r.t, (r.offer.pre || {}).title); return; }
     S.hm.push(r); hDraw(); return;
   } catch (e) { S.hTyping = false; }
   const [reply, to] = pipRoute(v);
+  if (to && to[1] === 'album') return hAlbum(reply);
   if (to && to[1]) hPip({ t: reply, offer: { sec: to[0], task: to[1], pre: { idea: v } } });
   else if (to) hPip({ t: reply, ex: hTasks(to[0]).map((k) => [to[0], k.id]) });
   else hPip({ t: reply, opts: [[L('Show examples', 'Покажи примеры', 'Tunjukkan contoh'), 'examples'], [L('What else can you do?', 'Что ещё умеешь?', 'Bisa apa lagi?'), 'skills']] });
 }
+/* ---------------- family album, made in the chat with Pip ----------------
+   1 photos into the chat · 2 Claude looks and groups them (a draft, nothing generated yet) · 3 a few questions if needed
+   4 Pip shows the order, the user can move / caption / drop photos · 5 only after "Bring to life" the jobs start.
+   S.ha: { title, photos:[{path,w,h}], busy:{}, x: the album from the server, qi, ans:[], sel: picked photo, editCh, list } */
+const HA_MIN = 4, HA_MAX = 30;
+function haNew(title) { S.ha = { title: title || '', photos: [], busy: {}, x: null, qi: 0, ans: [], sel: null, editCh: null, list: (S.ha || {}).list }; }
+function hAlbum(say, title) {
+  if (S.screen !== 'home') { if (!S.hm) S.hm = []; go('home', { sec: null }); }
+  if (!S.ha || (S.ha.x && S.ha.x.status !== 'draft')) haNew(title);
+  else if (title) S.ha.title = String(title).slice(0, 60);
+  hRemember('memory', 'album');
+  api('/api/albums').then((l) => { S.ha.list = l.filter((x) => x.status === 'ready').slice(0, 4); hDraw(); }).catch(() => {});
+  const ask = L('Send me the photos — all at once, 4 to 30. Old ones too, I will clean them up. I will look, sort them into chapters and show you.',
+    'Пришлите фото — сразу все, от 4 до 30. Старые тоже можно, я их почищу. Посмотрю, разложу по главам и покажу вам.',
+    'Kirim fotonya — sekaligus, 4 sampai 30. Yang lama juga, akan aku bersihkan. Aku lihat, susun per bab, lalu tunjukkan.');
+  hPip({ t: say ? say + ' ' + ask : ask, al: 'up' });
+  setTimeout(() => { const st = $('#hstage'); if (st && st.getBoundingClientRect().top < 0) st.scrollIntoView({ behavior: 'smooth' }); }, 200);
+}
+const haPh = (i) => S.ha.x.chapters.flatMap((c) => c.photos).find((p) => p.i === i);
+function haWidget(kind, m) {
+  const a = S.ha; if (!a) return '';
+  if (kind === 'up') {
+    const n = a.photos.length, busy = Object.keys(a.busy).length;
+    return `<div class="haw"><div class="algrid">${a.photos.map((u, i) => `<div class="upslot on"><img src="${thumbUrl(u.path)}" alt=""><button class="x" data-act="haDel" data-v="${i}" aria-label="×">×</button></div>`).join('')}
+      ${Object.keys(a.busy).map(() => `<div class="upslot">${pipEl(28, false, 'think')}</div>`).join('')}
+      ${n + busy < HA_MAX ? `<label class="upslot" style="${n ? '' : 'grid-column:span 2;aspect-ratio:auto;min-height:86px'}">${ICON.up}<span>${esc(n ? L('More', 'Ещё', 'Lagi') : L('Add photos', 'Добавить фото', 'Tambah foto'))}</span><input type="file" accept="image/*" multiple data-haup="1"></label>` : ''}</div>
+      ${n ? `<button class="btn" style="margin-top:10px;${n >= HA_MIN && !busy ? '' : 'opacity:.55'}" data-act="haLook">${esc(busy ? L('Loading…', 'Загружаю…', 'Memuat…') : n >= HA_MIN ? L(`Done — have a look (${n})`, `Готово — посмотри (${n} фото)`, `Selesai — lihat (${n})`) : L(`${HA_MIN - n} more — at least 4 photos`, `Ещё ${HA_MIN - n} — нужно минимум 4 фото`, `${HA_MIN - n} lagi — minimal 4 foto`))}</button>` : ''}
+      ${(a.list || []).length && !n ? `<div class="small" style="margin-top:10px;text-align:center">${esc(L('My albums: ', 'Мои альбомы: ', 'Album saya: '))}${a.list.map((x) => `<button class="lnk" data-act="haOpen" data-v="${x.id}">${esc(x.title || '…')}</button>`).join(', ')}</div>` : ''}</div>`;
+  }
+  if (kind === 'wait') return `<div class="haw"><div class="bar" style="margin-top:2px"><i class="ind" style="width:40%"></i></div></div>`;
+  if (kind === 'plan') return `<div class="haw">${a.x.chapters.map((ch) => `<div class="hach"><div class="hachT" style="cursor:default">${esc(ch.title || '…')}<small>${ch.photos.length}</small></div>
+      <div class="hastrip">${ch.photos.slice(0, 7).map((p) => `<img src="${thumbUrl(p.path)}" alt="">`).join('')}</div></div>`).join('')}</div>`;
+  if (kind === 'q') { const q = a.x.questions[m.qi], p = q && q.photo != null ? haPh(q.photo) : null; return p ? `<div class="haq"><img src="${thumbUrl(p.path)}" alt=""></div>` : ''; }
+  if (kind === 'order') {
+    const x = a.x, n = x.chapters.reduce((s2, c) => s2 + c.photos.length, 0), olds = x.chapters.reduce((s2, c) => s2 + c.photos.filter((p) => p.old).length, 0);
+    let k = 0;
+    return `<div class="haw">${x.chapters.map((ch, c) => `<div class="hach">
+        ${a.editCh === c ? `<div class="row" style="gap:6px"><input id="hachin" class="field" style="height:44px" value="${esc(ch.title)}" maxlength="40"><button class="btn" style="width:auto;min-height:44px;padding:0 14px" data-act="haChOk" data-v="${c}">OK</button></div>`
+          : `<button class="hachT" data-act="haChT" data-v="${c}">${esc(ch.title || L('Untitled', 'Без названия', 'Tanpa judul'))} <small>✎</small></button>`}
+        <div class="hagrid">${ch.photos.map((p) => `<button class="haph ${a.sel === p.i ? 'on' : ''}" data-act="haSel" data-v="${p.i}"><img src="${thumbUrl(p.path)}" alt=""><span class="han">${++k}</span>${p.old ? `<span class="haold">${esc(L('will clean', 'почищу', 'dibersihkan'))}</span>` : ''}<span class="hacap">${esc(p.caption)}</span></button>`).join('')}</div>
+        ${a.sel != null && ch.photos.some((p) => p.i === a.sel) ? haTools() : ''}</div>`).join('')}
+      <button class="btn" style="min-height:58px;font-size:19px;margin-top:14px" data-act="haStart">${esc(L('Bring to life and make the album', 'Оживить и собрать альбом', 'Hidupkan dan buat album'))}</button>
+      <div class="small" style="text-align:center;margin-top:6px">${esc(L(`${n} photos${olds ? `, ${olds} old ones I clean up` : ''} · about ${x.minutes} min`, `${n} фото${olds ? `, ${olds} старых почищу` : ''} · примерно ${x.minutes} мин`, `${n} foto · sekitar ${x.minutes} menit`))}</div></div>`;
+  }
+  if (kind === 'making') {
+    const p = (a.x && a.x.progress) || {};
+    return `<div class="haw"><div class="bar"><i style="width:${Math.round(6 + (p.frac || 0) * 94)}%"></i></div>
+      <div class="small" style="text-align:center;margin-top:6px;font-weight:800">${esc(L(`Alive: ${p.alive || 0} of ${p.total || '…'}`, `Оживил: ${p.alive || 0} из ${p.total || '…'}`, `Hidup: ${p.alive || 0} dari ${p.total || '…'}`))}</div></div>`;
+  }
+  if (kind === 'done') { const c = ((a.x.chapters || [])[0] || { pages: [] }).pages[0];
+    return `<div class="haw" style="display:flex;flex-direction:column;align-items:center"><div class="pbook" style="width:150px">${c ? alMedia(c) : ''}<b>${esc(a.x.title || '')}</b></div>
+      <button class="btn" style="margin-top:12px" data-act="haBook">${esc(L('Open the album', 'Открыть альбом', 'Buka album'))}</button></div>`; }
+  return '';
+}
+function haTools() {
+  return `<div class="hatools">
+    <button class="chip" data-act="haMove" data-v="-1">← ${esc(L('Earlier', 'Раньше', 'Lebih awal'))}</button>
+    <button class="chip" data-act="haMove" data-v="1">${esc(L('Later', 'Позже', 'Lebih akhir'))} →</button>
+    <button class="chip" data-act="haTo">${esc(L('To another chapter', 'В другую главу', 'Ke bab lain'))}</button>
+    <button class="chip" data-act="haCap">${esc(L('Caption', 'Подпись', 'Keterangan'))}</button>
+    <button class="chip" data-act="haDrop">${esc(L('Remove', 'Убрать', 'Hapus'))}</button></div>`;
+}
+async function haLook() {
+  const a = S.ha, n = a.photos.length;
+  if (Object.keys(a.busy).length) return toast(L('Wait a second — the photos are still loading.', 'Секунду — фото ещё загружаются.', 'Sebentar — foto masih dimuat.'));
+  if (n < HA_MIN) return toast(L('At least 4 photos, please.', 'Нужно хотя бы 4 фото.', 'Minimal 4 foto.'));
+  hMe(L(`Here are my photos (${n})`, `Вот мои фото (${n})`, `Ini foto-fotoku (${n})`));
+  hPip({ t: L('Looking at your photos… about a minute.', 'Смотрю ваши фото… это около минуты.', 'Sedang melihat foto Anda… sekitar semenit.'), al: 'wait' });
+  try { a.x = await api('/api/albums', { title: a.title, photos: a.photos.map((u) => u.path), lang: S.lang }); }
+  catch (x) { hPip({ t: x.message, al: 'up' }); return; }
+  const t0 = Date.now();
+  while (a.x.status === 'planning' && Date.now() - t0 < 240000) {
+    await new Promise((r) => setTimeout(r, 2000));
+    try { a.x = await api('/api/albums/' + a.x.id); } catch (e) {}
+  }
+  if (a.x.status !== 'draft') { hPip({ t: L('Something went wrong. Let’s try again?', 'Что-то пошло не так. Попробуем ещё раз?', 'Ada yang salah. Coba lagi?'), al: 'up' }); return; }
+  a.qi = 0; a.ans = [];
+  if (!(a.x.questions || []).length) return haOrder(a.x.say || '');
+  a.say = a.x.say || ''; haNextQ();
+}
+function haNextQ() {
+  const a = S.ha, q = (a.x.questions || [])[a.qi];
+  if (q) { S.hWant = 'alq'; const pre = a.qi === 0 && a.say ? a.say + ' ' + L('One question first: ', 'Сначала вопрос: ', 'Satu pertanyaan dulu: ') : ''; hPip({ t: pre + q.q, al: 'q', qi: a.qi, opts: [...(q.options || []).map((o) => [o, 'alq:' + o]), [L('Skip', 'Пропустить', 'Lewati'), 'alq:-']] }); return; }
+  S.hWant = '';
+  if (a.ans.length) return haAnswers();
+  haOrder('');
+}
+function haAnswer(v, chip) {
+  const a = S.ha; if (!a || !a.x) return;
+  const q = (a.x.questions || [])[a.qi]; if (!q) return;
+  if (!chip) S.hm.forEach((m) => { m.opts = null; });
+  if (v && v !== '-') a.ans.push({ q: q.q, a: v });
+  a.qi++; haNextQ();
+}
+async function haAnswers() {
+  const a = S.ha;
+  S.hTyping = true; hDraw();
+  try { a.x = await api(`/api/albums/${a.x.id}/answers`, { answers: a.ans }); } catch (e) {}
+  S.hTyping = false;
+  haOrder(a.x.say || '');
+}
+function haOrder(say) {
+  S.ha.sel = null; S.ha.editCh = null;
+  hPip({ t: (say ? say + ' ' : '') + L('Here is the album. Tap a photo to move it, change the caption or remove it. When it looks good — the big button.',
+    'Вот альбом. Нажмите на фото, чтобы передвинуть, поменять подпись или убрать. Когда всё нравится — большая кнопка внизу.',
+    'Ini albumnya. Ketuk foto untuk memindah, mengubah keterangan atau menghapus. Kalau sudah pas — tombol besar.'), al: 'order' });
+}
+async function haSave(extra) {   // send the current order / titles / captions; the server answers with the updated draft
+  const a = S.ha, x = a.x;
+  const body = Object.assign({ title: x.title, chapters: x.chapters.map((c) => ({ title: c.title, photos: c.photos.map((p) => p.i) })),
+    captions: Object.fromEntries(x.chapters.flatMap((c) => c.photos).map((p) => [p.i, p.caption])) }, extra || {});
+  hDraw();
+  try { a.x = await api('/api/albums/' + x.id, body, 'PATCH'); hDraw(); } catch (e) { toast(e.message); }
+}
+function haFlat() { const out = []; S.ha.x.chapters.forEach((c, ci) => c.photos.forEach((p, k) => out.push([ci, k]))); return out; }
+function haMove(d) {
+  const x = S.ha.x, flat = haFlat(), at = flat.findIndex(([c, k]) => x.chapters[c].photos[k].i === S.ha.sel);
+  if (at < 0) return; const [c, k] = flat[at], ch = x.chapters[c];
+  if (d < 0 && k > 0) [ch.photos[k - 1], ch.photos[k]] = [ch.photos[k], ch.photos[k - 1]];
+  else if (d > 0 && k < ch.photos.length - 1) [ch.photos[k + 1], ch.photos[k]] = [ch.photos[k], ch.photos[k + 1]];
+  else if (d < 0 && c > 0) { if (ch.photos.length === 1) return; x.chapters[c - 1].photos.push(ch.photos.shift()); }
+  else if (d > 0 && c < x.chapters.length - 1) { if (ch.photos.length === 1) return; x.chapters[c + 1].photos.unshift(ch.photos.pop()); }
+  else return;
+  haSave();
+}
+function haMoveTo(v) {
+  const a = S.ha, x = a.x, p = haPh(a.sel); if (!p) return;
+  S.hm.forEach((m) => { m.opts = null; });
+  x.chapters.forEach((c) => { c.photos = c.photos.filter((q) => q.i !== p.i); });
+  if (v === 'new') x.chapters.push({ title: L('More memories', 'Ещё воспоминания', 'Kenangan lain'), photos: [p] }); else x.chapters[+v].photos.push(p);
+  x.chapters = x.chapters.filter((c) => c.photos.length);
+  haOrder(''); haSave();
+}
+function haCaption(v) {
+  const a = S.ha, p = haPh(a.sel); S.hWant = '';
+  if (p) p.caption = v.slice(0, 60);
+  haOrder(''); haSave();
+}
+async function haAct(act, d) {
+  const a = S.ha; if (!a) return;
+  switch (act) {
+    case 'haDel': a.photos.splice(+d.v, 1); hDraw(); break;
+    case 'haLook': haLook(); break;
+    case 'haSel': a.sel = a.sel === +d.v ? null : +d.v; a.editCh = null; hDraw(); break;
+    case 'haMove': haMove(+d.v); break;
+    case 'haTo': hMe(L('To another chapter', 'В другую главу', 'Ke bab lain'));
+      hPip({ t: L('Which one?', 'В какую?', 'Yang mana?'), al: 'order', opts: [...a.x.chapters.map((c, i) => [c.title || '…', 'alto:' + i]), [L('A new chapter', 'Новая глава', 'Bab baru'), 'alto:new']] }); break;
+    case 'haCap': { const p = haPh(a.sel); S.hWant = 'alcap';
+      hPip({ t: L('Write the caption for this photo below.', 'Напишите внизу подпись к этому фото.', 'Tulis keterangan foto ini di bawah.') + (p && p.caption ? ' ' + L('Now: ', 'Сейчас: ', 'Sekarang: ') + '«' + p.caption + '»' : ''), al: 'order' });
+      setTimeout(() => { const i = $('#ask'); if (i) { i.value = p ? p.caption : ''; i.focus(); } }, 300); break; }
+    case 'haDrop': { const i = a.sel, left = a.x.chapters.reduce((s2, c) => s2 + c.photos.length, 0);
+      if (left <= 2) { toast(L('Keep at least 2 photos.', 'Оставьте хотя бы 2 фото.', 'Sisakan minimal 2 foto.')); break; }
+      a.x.chapters.forEach((c) => { c.photos = c.photos.filter((q) => q.i !== i); }); a.x.chapters = a.x.chapters.filter((c) => c.photos.length); a.sel = null;
+      haSave({ removed: [i] }); break; }
+    case 'haChT': a.editCh = +d.v; a.sel = null; hDraw(); setTimeout(() => { const i = $('#hachin'); if (i) i.focus(); }, 50); break;
+    case 'haChOk': { const i = $('#hachin'); if (i) a.x.chapters[+d.v].title = i.value.trim().slice(0, 40); a.editCh = null; haSave(); break; }
+    case 'haStart': {
+      const mins = a.x.minutes || 20;
+      try { a.x = await api(`/api/albums/${a.x.id}/start`, {}); } catch (x) { toast(x.message); break; }
+      hMe(L('Bring it to life!', 'Оживляй!', 'Hidupkan!'));
+      hPip({ t: L(`Started! About ${mins} minutes. You can close the app — I will tell you when it is ready, and it will be in “My works”.`,
+        `Начал! Это примерно ${mins} минут. Можно закрыть приложение — я скажу, когда будет готово, и альбом будет в «Моих работах».`,
+        `Mulai! Sekitar ${mins} menit. Boleh tutup aplikasi — album akan ada di “Karya saya”.`), al: 'making' });
+      LS.set('haMaking', a.x.id); haPoll(); break; }
+    case 'haBack': if (a.x.status === 'draft') haOrder(''); else hPip({ t: L('Your album is being made:', 'Альбом делается:', 'Album sedang dibuat:'), al: 'making' }); break;
+    case 'haBook': alNew(); S.al.x = a.x; S.al.view = 'book'; go('album', { sec: 'memory', task: 'album' }); break;
+    case 'haOpen': try { const x = await api('/api/albums/' + d.v); alNew(); S.al.x = x; S.al.view = x.status === 'ready' ? 'book' : 'making'; go('album', { sec: 'memory', task: 'album' }); if (x.status !== 'ready') alPoll(); } catch (x) { toast(x.message); } break;
+  }
+}
+async function haPoll() {
+  clearTimeout(haPoll.t); const a = S.ha; if (!a || !a.x || a.x.status !== 'making') return;
+  try { a.x = await api('/api/albums/' + a.x.id); } catch (e) {}
+  if (a.x.status === 'ready') {
+    LS.set('haMaking', null);
+    hPip({ t: L('Your album is ready! Leaf through it, send the link to the family or make a video.', 'Альбом готов! Полистайте, отправьте ссылку родным или сделайте видео.', 'Album siap! Buka, bagikan tautan atau buat video.'), al: 'done' });
+    if (S.screen !== 'home') toast(L('Your album is ready!', 'Альбом готов!', 'Album siap!'));
+    return;
+  }
+  hDraw(); haPoll.t = setTimeout(haPoll, 4000);
+}
+setTimeout(() => { const id = LS.get('haMaking', null); if (!id || S.ha) return;
+  api('/api/albums/' + id).then((x) => { if (x.status === 'making') { haNew(); S.ha.x = x; haPoll(); } else LS.set('haMaking', null); }).catch(() => {}); }, 1500);
+document.addEventListener('change', async (e) => {
+  const el = e.target; if (!el.dataset || !el.dataset.haup || !el.files || !el.files.length || !S.ha) return;
+  const a = S.ha, files = [...el.files].slice(0, HA_MAX - a.photos.length);
+  const tags = files.map((f, n) => 'h' + Date.now() + n); tags.forEach((t) => { a.busy[t] = true; }); hDraw();
+  await Promise.all(files.map(async (f, n) => { try { a.photos.push(await uploadPhoto(f)); } catch (x) { toast(x.message); } delete a.busy[tags[n]]; hDraw(); }));
+});
 function hMsgs() {
   const bot = 'background:var(--card);box-shadow:0 1px 3px rgba(23,32,51,.08);font-size:16px;font-weight:600;max-width:88%;padding:9px 13px';
   let h = '';
@@ -1933,8 +2146,8 @@ window.addEventListener('popstate', (e) => { const st = e.state; if (!st) { S.sc
 function back() { history.back(); }
 
 /* ---------------- jobs ---------------- */
-async function api(path, body) {
-  const opts = body && typeof body.method === 'string' ? body : body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {};
+async function api(path, body, method) {
+  const opts = body && typeof body.method === 'string' ? body : body ? { method: method || 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {};
   const r = await fetch(path, opts);
   if (!r.ok) { let m = r.status + ''; try { m = (await r.json()).detail || m; } catch (e) {} throw new Error(m); }
   return r.json();
@@ -2043,6 +2256,7 @@ function dl(file) { const a = document.createElement('a'); a.href = URL.createOb
 /* ---------------- Pip: simple intent router (placeholder for the agent) ---------------- */
 function pipRoute(text) {
   const s = text.toLowerCase(), m = (re) => re.test(s);
+  if (m(/(альбом|album)/)) return [L('A family album — with pleasure!', 'Семейный альбом — с удовольствием!', 'Album keluarga — dengan senang hati!'), ['memory', 'album'], L('Make an album', 'Сделать альбом', 'Buat album')];
   if (m(/(комикс|comic|komik)/)) return [L('A comic — my favourite! One line and I draw the whole story.', 'Комикс — моё любимое! Одна фраза, и я нарисую всю историю.', 'Komik — favoritku! Satu kalimat, aku gambar semuanya.'), ['story', 'comic'], L('Make a comic', 'Сделать комикс', 'Buat komik')];
   if (m(/(мульт|cartoon|kartun|клип|clip|фильм|film|анекдот|сказк)/)) return [L('Let’s make a cartoon with voices!', 'Сделаем мультик с голосами!', 'Ayo bikin kartun bersuara!'), ['story', m(/(анекдот|сказк|стих|poem|joke|tale)/) ? 'film' : 'clip'], L('Make a cartoon', 'Сделать мультик', 'Buat kartun')];
   if (m(/(восстанов|реставр|restore|colori|раскрас.*фото|perbaiki)/)) return [L('Show me the old photo — I clean it up and add colors.', 'Покажите старое фото — я его почищу и раскрашу.', 'Tunjukkan foto lamanya — aku perbaiki.'), ['memory', 'restore'], L('Restore a photo', 'Восстановить фото', 'Perbaiki foto')];
@@ -2068,7 +2282,7 @@ function openTask(sec, task, say) {
   if (!task) { go('section', { sec }); return; }
   const k = taskById(sec, task);
   if (!k) { go('section', { sec }); return; }
-  if (k.album) { alNew(); go('album', { sec, task }); api('/api/albums').then((l) => { S.al.list = l; if (S.screen === 'album') { render.keep = true; render(); } }).catch(() => {}); return; }
+  if (k.album) { hAlbum(); return; }
   if (CKIND[task] || k.r === 'tale') { Object.assign(S.c, { x: null, kind: CKIND[k.r === 'tale' ? 'tale' : task], task: k.r === 'tale' ? 'tale' : task, view: null, idea: '', err: '', variant: 0, people: [], editing: null }); go('comic', { sec, task }); api('/api/comics').then((l) => { S.c.list = l; if (S.screen === 'comic') { render.keep = true; render(); } }).catch(() => {}); return; }
   if (k.soon || !k.r || !R[k.r]) { toast(TT().soonMsg); go('section', { sec }); return; }   // (story tasks are routed above)
   const b = bgSet(); if (b && b.jobs.some((j) => !['error', 'cancelled'].includes(j.status))) { S.bg = b; bgPoll.open = true; bgPoll(); }
@@ -2084,6 +2298,7 @@ document.addEventListener('click', async (e) => {
   if (!el) return;
   if (el.dataset.act === 'chatBg' && e.target.closest('[data-stop]')) return;
   const a = el.dataset.act, d = el.dataset;
+  if (/^ha[A-Z]/.test(a)) { haAct(a, d); return; }
   if (/^al[A-Z]/.test(a)) { if (a === 'alClose' && el.classList.contains('sheet') && e.target.closest('[data-stop]')) return; alAct(a, d); return; }
   switch (a) {
     case 'lang': S.lang = d.v; LS.set('lang', S.lang); render.keep = true; render(); break;
@@ -2107,6 +2322,7 @@ document.addEventListener('click', async (e) => {
     case 'preOpen': S.preOpen = true; render.keep = true; render(); break;
     case 'hNode': hNode(d.v, d.l); break;
     case 'hGo': { const pre = d.pre && d.pre !== 'null' ? JSON.parse(d.pre) : null, has = pre && Object.keys(pre).filter((x) => x !== 'idea').length;
+      if (d.task === 'album') { hAlbum(null, pre && pre.title); break; }
       openTask(d.sec, d.task, has ? L('I filled in what I understood. Check it — and tap “Make it”.', 'Я заполнил, что понял. Проверьте — и «Сделать».', 'Sudah kuisi yang kupahami. Cek — lalu “Buat”.') : '');
       if (has && S.screen === 'flow') { const r = R[taskById(d.sec, d.task).r]; S.pre = [];
         for (const [q, v] of Object.entries(pre)) {

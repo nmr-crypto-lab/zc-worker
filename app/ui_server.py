@@ -286,7 +286,7 @@ def _album_after(job):
                 p["video"] = mp4
             else:
                 p["failed"] = True             # stays a still photo with a slow zoom
-        if all(x.get("video") or x.get("failed") for x in a["photos"]):
+        if all(a["photos"][i].get("video") or a["photos"][i].get("failed") for i in AL.active(a)):
             a["status"], a["stage"] = "ready", "done"
     AL.update(m["id"], f)
     for inp in nxt:
@@ -725,16 +725,15 @@ def _album_or_404(request, aid):
     return a
 
 
-def _album_start(aid, files):
+def _album_plan(aid, files):
+    """Claude looks at the photos: chapters, captions, a few questions. Nothing is generated yet."""
     a = AL.load(aid)
     try:
         AL.plan(a, files)
     except Exception:
         traceback.print_exc()
-    a["stage"] = "alive"
+    a["status"] = "draft"
     AL.save(a)
-    for i, p in enumerate(a["photos"]):
-        enqueue(AL.restore_input(a, i) if p.get("old") else AL.alive_input(a, i, _safe_motion), a["user"])
 
 
 @app.get("/api/albums")
@@ -760,10 +759,61 @@ async def album_create(request: Request):
         except Exception:
             raise HTTPException(400, "a photo could not be read")
         photos.append({"path": p, "file": f, "w": w, "h": h})
-    _limit_ok(u, len(photos))
     a = AL.create(u["id"], b.get("title"), photos, b.get("lang") or "en")
     ST.event("album_new", u["id"], {"id": a["id"], "photos": len(photos)})
-    threading.Thread(target=_album_start, args=(a["id"], [p["file"] for p in photos]), daemon=True).start()
+    threading.Thread(target=_album_plan, args=(a["id"], [p["file"] for p in photos]), daemon=True).start()
+    return AL.out(a)
+
+
+def _draft_or_409(request, aid):
+    a = _album_or_404(request, aid)
+    if a["status"] != "draft":
+        raise HTTPException(409, "the album is already being made")
+    return a
+
+
+@app.post("/api/albums/{aid}/answers")
+async def album_answers(aid: str, request: Request):
+    """the user's answers to Pip's questions -> names, years and the occasion go into the captions and the title"""
+    a = _draft_or_409(request, aid)
+    b = await request.json()
+    await asyncio.to_thread(AL.refine, a, b.get("answers") or [])
+    with AL.LOCK:
+        AL.save(a)
+    return AL.out(a)
+
+
+@app.patch("/api/albums/{aid}")
+async def album_edit(aid: str, request: Request):
+    """the user's own changes before start: order, chapters, captions, title, photos to leave out"""
+    b = await request.json()
+
+    def f(a):
+        if a["status"] != "draft":
+            raise HTTPException(409, "the album is already being made")
+        try:
+            AL.edit(a, b)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+    _album_or_404(request, aid)
+    return AL.out(AL.update(aid, f))
+
+
+@app.post("/api/albums/{aid}/start")
+def album_start(aid: str, request: Request):
+    """only now the photos are cleaned up and brought to life"""
+    a = _draft_or_409(request, aid)
+    u = me(request)
+    ids = AL.active(a)
+    _limit_ok(u, len(ids))
+
+    def f(x):
+        x["status"], x["stage"] = "making", "alive"
+    a = AL.update(aid, f)
+    ST.event("album_start", u["id"], {"id": aid, "photos": len(ids)})
+    for i in ids:
+        p = a["photos"][i]
+        enqueue(AL.restore_input(a, i) if p.get("old") else AL.alive_input(a, i, _safe_motion), a["user"])
     return AL.out(a)
 
 
