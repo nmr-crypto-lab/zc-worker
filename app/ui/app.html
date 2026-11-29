@@ -2444,7 +2444,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key !== 'Enter' || e.shiftKey) return;
   const el = e.target; if (!el.dataset || !el.dataset.enter) return;
   e.preventDefault();
-  if (el.dataset.enter === 'ask') { if (el.value.trim()) chatSend(el.value); }
+  if (el.dataset.enter === 'ask') { const v = el.value; if (!v.trim()) return; el.value = ''; if (S.screen === 'home') hAsk(v); else chatSend(v); }
   if (el.dataset.enter === 'cline') cAct('cLineDone', {});
   if (el.dataset.enter === 'chatSend') chatSend(el.value);
 });
