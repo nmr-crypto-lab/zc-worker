@@ -1097,7 +1097,11 @@ document.addEventListener('change', async (e) => {
   const el = e.target; if (!el.dataset || !el.dataset.haup || !el.files || !el.files.length || !S.ha) return;
   const a = S.ha, files = [...el.files].slice(0, HA_MAX - a.photos.length);
   const tags = files.map((f, n) => 'h' + Date.now() + n); tags.forEach((t) => { a.busy[t] = true; }); hDraw();
-  await Promise.all(files.map(async (f, n) => { try { a.photos.push(await uploadPhoto(f)); } catch (x) { toast(x.message); } delete a.busy[tags[n]]; hDraw(); }));
+  let next = 0, bad = 0, why = '';   // 3 at a time: phones on a slow line and the server's photo check both like it better
+  const one = async () => { while (next < files.length) { const n = next++;
+    try { a.photos.push(await uploadPhoto(files[n])); } catch (x) { bad++; why = why || x.message; } delete a.busy[tags[n]]; hDraw(); } };
+  await Promise.all([one(), one(), one()]);
+  if (bad) toast(L(`${bad} photo(s) not added: `, `${bad} фото не добавились: `, `${bad} foto gagal: `) + why);
 });
 function hMsgs() {
   const bot = 'background:var(--card);box-shadow:0 1px 3px rgba(23,32,51,.08);font-size:16px;font-weight:600;max-width:88%;padding:9px 13px';

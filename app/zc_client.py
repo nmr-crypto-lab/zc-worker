@@ -5,6 +5,7 @@ Anything that looks possibly under 20 (or where the gate itself fails) is delete
 only metadata (model, seed, scores, sha-less id) is written to the safety log.
 No face swap, no uploading photos of real people: inputs are only our own generated images.
 """
+import threading
 import json, os, time, uuid, random, urllib.request, urllib.parse, urllib.error
 
 COMFY = os.environ.get("COMFY_URL", "http://127.0.0.1:8188")
@@ -186,12 +187,28 @@ class AnimeTagger:
 
 
 _gate = None
+_gate_lock = threading.Lock()
+
+
+class _Serial:
+    """the gate's models are not thread safe, and building it twice at once breaks the lazy transformers import:
+    one gate per process, built once, and one check at a time"""
+    def __init__(self, g):
+        self.g, self.lock = g, threading.Lock()
+
+    def __getattr__(self, k):
+        return getattr(self.g, k)
+
+    def check(self, path):
+        with self.lock:
+            return self.g.check(path)
 
 
 def gate():
     global _gate
-    if _gate is None:
-        _gate = AgeGate()
+    with _gate_lock:
+        if _gate is None:
+            _gate = _Serial(AgeGate())
     return _gate
 
 
