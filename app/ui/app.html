@@ -920,11 +920,11 @@ const HA_MIN = 4, HA_MAX = 30;
 function haNew(title) { S.ha = { title: title || '', photos: [], busy: {}, x: null, qi: 0, ans: [], sel: null, editCh: null, list: (S.ha || {}).list }; }
 function hAlbum(say, title) {
   if (S.screen !== 'home') { if (!S.hm) S.hm = []; go('home', { sec: null }); }
-  if (S.ha && S.ha.x && S.ha.x.status === 'draft' && !say) {
+  if (S.ha && S.ha.x && S.ha.x.status === 'draft') {
     S.ha.sel = null; S.ha.editCh = null; S.hWant = '';
     return hPip({ t: L(`Let’s continue “${S.ha.x.title}”. Tap a photo to change it, or bring it to life.`, `Продолжим альбом «${S.ha.x.title}». Нажмите на фото, чтобы поправить, или оживляйте.`, `Lanjutkan “${S.ha.x.title}”.`), al: 'order', opts: [[L('Start a new album', 'Начать новый альбом', 'Album baru'), 'alnew']] });
   }
-  if (!S.ha || (S.ha.x && S.ha.x.status !== 'draft') || say) haNew(title);
+  if (!S.ha || (S.ha.x && S.ha.x.status !== 'draft')) haNew(title);
   else if (title) S.ha.title = String(title).slice(0, 60);
   hRemember('memory', 'album');
   api('/api/albums').then((l) => { S.ha.list = l.filter((x) => x.status === 'ready').slice(0, 4); hDraw(); }).catch(() => {});
