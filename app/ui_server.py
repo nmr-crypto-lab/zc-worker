@@ -338,6 +338,18 @@ except Exception:
 threading.Thread(target=worker, daemon=True).start()
 
 
+def _warm_gate():
+    """the photo check takes ~20 s to load: do it now, not on somebody's first upload"""
+    try:
+        import zc_client as zc
+        zc.gate()
+    except Exception:
+        traceback.print_exc()
+
+
+threading.Thread(target=_warm_gate, daemon=True).start()
+
+
 @app.get("/i/{tok}")
 def invite_login(tok: str):
     u = ST.use_invite(tok)
