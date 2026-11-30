@@ -118,10 +118,25 @@ def dub(cid, lang, out=None, log=print):
     vox, _ = sf.read(os.path.join(sep, "vocals.wav"))
     bg, _ = sf.read(os.path.join(sep, "no_vocals.wav"))
     utts = utterances(d)
-    regs = speech_regions(vox, len(utts))
-    if len(regs) != len(utts):
-        raise RuntimeError(f"found {len(regs)} spoken parts, the screenplay has {len(utts)}")
     total = len(vox) / SR
+    # the film is the clips one after another: find the lines inside each clip's own window (much surer than the whole film)
+    durs = []
+    for i in range(len(d["panels"])):
+        clip = (files.get(f"clip:{i}") or [None])[0]
+        durs.append(float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                                          os.path.join(P.OUTPUT, clip)], capture_output=True, text=True).stdout or 0) if clip else 0.0)
+    scale = total / (sum(durs) or total)
+    regs, t0 = [], 0.0
+    for i, dur in enumerate(durs):
+        a, b = t0, t0 + dur * scale
+        t0 = b
+        want = sum(1 for u in utts if u["panel"] == i)
+        if not want:
+            continue
+        got = speech_regions(vox[int(a * SR):int(b * SR)], want)
+        if len(got) != want:
+            raise RuntimeError(f"scene {i + 1}: found {len(got)} spoken parts, the screenplay has {want}")
+        regs += [(a + x, a + y) for x, y in got]
     for k, (u, (a, b)) in enumerate(zip(utts, regs)):
         u["start"], u["end"] = a, b
         nxt = regs[k + 1][0] if k + 1 < len(regs) else total
