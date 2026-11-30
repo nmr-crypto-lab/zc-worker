@@ -237,6 +237,7 @@ def worker():
                 job.update(status="error", error=f"{e.__class__.__name__}: {str(e)[:300]}")
         job.pop("progress", None)
         job["finished"] = time.time()
+        _cache_want()
         _save(job)
         try:
             ST.finish_job(jid, job["status"], job["finished"])
@@ -1382,7 +1383,19 @@ def enqueue(inp, uid):
         ORDER.append(jid)
     ST.add_job(jid, uid, inp.get("family"), "queued", JOBS[jid]["created"])
     Q.put(jid)
+    _cache_want()
     return jid
+
+
+def _cache_want():
+    """tell the model-cache copier which families the queue needs, the running one first (it copies those next)"""
+    try:
+        run = [JOBS[k]["input"].get("family") for k in ORDER if JOBS[k]["status"] == "running"]
+        que = [JOBS[k]["input"].get("family") for k in ORDER if JOBS[k]["status"] == "queued"]
+        fams = list(dict.fromkeys(f for f in run + que if f))
+        json.dump(fams, open(os.path.join(P.LOGS, "cache_want.json"), "w"))
+    except Exception:
+        pass
 
 
 @app.post("/api/generate")

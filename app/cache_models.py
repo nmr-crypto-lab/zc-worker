@@ -50,11 +50,22 @@ def build_farm():
     log(f"farm: {n} links in {FARM} -> {SRC}")
 
 
-def priority():
+WANT = f"{P.LOGS}/cache_want.json"   # the UI server writes the families of queued and running jobs here
+
+
+def wanted():
+    try:
+        return [f for f in json.load(open(WANT)) if isinstance(f, str)]
+    except (OSError, ValueError):
+        return []
+
+
+def priority(first=None, rest=True):
     import registry as R
     reg = R.reg()
-    fams = [f.strip() for f in os.environ.get("ZC_CACHE_FAMILIES", "").split(",") if f.strip()]
-    fams += [f for f in reg["families"] if f not in fams]
+    fams = list(first) if first is not None else [f.strip() for f in os.environ.get("ZC_CACHE_FAMILIES", "").split(",") if f.strip()]
+    if rest:
+        fams += [f for f in reg["families"] if f not in fams]
     order = []
 
     def add(m):
@@ -78,7 +89,7 @@ def priority():
         for m in reg["models"]:
             if f in m["families"] and m["ready"]:
                 add(m)
-    if os.environ.get("ZC_CACHE_ALL") == "1":
+    if rest and os.environ.get("ZC_CACHE_ALL") == "1":
         for root, dirs, files in os.walk(SRC):
             dirs[:] = [d for d in dirs if not d.startswith(".")]
             for fn in sorted(files):
@@ -104,7 +115,19 @@ def cache():
     st = {"files": len(files), "bytes": total, "done_files": 0, "done_bytes": 0, "skipped": [], "t0": time.time()}
     log(f"queue: {len(files)} files, {total / 1e9:.0f} GB -> {CACHE}")
     os.makedirs(CACHE, exist_ok=True)
-    for src in files:
+    left, want_key, want_paths = list(files), None, []
+    while left:
+        w = wanted()                                         # what the queue needs right now goes first
+        if tuple(w) != want_key:
+            want_key = tuple(w)
+            try:
+                want_paths = priority(w, rest=False) if w else []
+            except Exception:
+                want_paths = []
+            if w:
+                log("queue wants: " + ", ".join(w))
+        src = next((p for p in want_paths if p in left), left[0])
+        left.remove(src)
         rel = os.path.relpath(src, SRC)
         dst = os.path.join(CACHE, rel)
         size = os.path.getsize(src)
