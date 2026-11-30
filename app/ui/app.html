@@ -128,6 +128,7 @@ svg.pip{cursor:pointer}
 .hme{align-self:flex-end;background:var(--acc-bg);border-radius:16px 16px 4px 16px;padding:7px 12px;font-size:15px;font-weight:700;max-width:85%;order:-1;margin-bottom:-2px}
 .hx{display:flex;flex-direction:column;gap:10px;width:100%;align-items:center;transition:opacity .35s,transform .35s}.hx.later{opacity:0;transform:translateY(8px);pointer-events:none}
 /* the album made in the chat with Pip */
+.ctabs{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:10px 0 4px}.ctab{border:1.5px solid var(--line);background:var(--card,#fff);color:inherit;border-radius:999px;padding:7px 14px;font-weight:800;font-size:14px;cursor:pointer}.ctab.on{background:var(--acc);border-color:var(--acc);color:#fff}.ctab:disabled{opacity:.35;cursor:default}
 .gatecard{margin-top:12px;text-align:left;border:2px solid #f59e0b;background:#fffbeb;width:100%;box-sizing:border-box}.gpip{display:flex;gap:10px;align-items:center;margin-top:10px;font-weight:700}.gpip svg{flex:none}
 .haw{width:100%;text-align:left}.haw .algrid{grid-template-columns:repeat(4,1fr);gap:6px}.haw .algrid .upslot{border-radius:12px;font-size:12px;gap:4px;padding:4px}
 .hach{margin-top:10px}.hach:first-child{margin-top:0}
@@ -1416,11 +1417,14 @@ const CORE = () => [
   ['story', '', L('Cartoon or comic', 'Мультик или комикс', 'Kartun atau komik'), L('About your family, or a bedtime story', 'Про вашу семью или сказка для внуков', 'Tentang keluarga Anda, atau dongeng'), V('balloon')]];
 function vHome() {
   const t = TT(); hStart();
+  if (!S.projT || Date.now() - S.projT > 15000) { S.projT = Date.now(); setTimeout(projLoad, 0); }
   return `${topBar()}<div class="split"><div class="side">
   <div class="pad hstagew"><div class="pfloat">${pipLive(innerWidth >= 900 ? 190 : 150)}<div class="hpop" id="hpop"></div></div><div id="hstage">${hStage()}</div></div>
   <div class="pad" style="padding-top:12px"><div class="row"><label class="sr" for="ask">${esc(t.tell)}</label><input id="ask" class="field" style="height:48px;font-size:16px" placeholder="${esc(L('Write to Pip…', 'Напишите Пипу…', 'Tulis ke Pip…'))}" data-enter="ask">
     <button class="iconbtn" style="width:48px;height:48px;background:var(--cta);color:#fff;border-radius:14px;flex-shrink:0" data-act="ask" aria-label="${esc(L('Send', 'Отправить', 'Kirim'))}">${ICON.go}</button></div>
   </div></div><div class="main">
+  ${(() => { const live = (S.projects || []).filter((k) => projState(k)[1] !== '#15803d').slice(0, 3);
+    return live.length ? `<div class="pad" style="padding-top:18px"><div class="h2" style="font-size:16px">${esc(L('In progress', 'В работе', 'Sedang dikerjakan'))}</div><div class="stack" style="margin-top:8px;gap:8px">${projCards(live)}</div></div>` : ''; })()}
   <div class="pad stack" style="padding-top:18px;gap:10px">${CORE().map(([sec, task, tt, line, ex]) => `<button class="intent core" data-act="${task ? 'open' : 'sec'}" data-sec="${sec}" data-task="${task || ''}"><span class="thumb">${media(ex)}</span>
       <span style="flex-grow:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:4px"><span style="font-size:20px;font-weight:900;line-height:1.15">${esc(tt)}</span><span style="font-size:15px;line-height:1.3;color:var(--muted)">${esc(line)}</span></span>${ICON.chev}</button>`).join('')}</div>
   <div class="pad" style="padding-top:12px"><button class="btn3" style="width:100%" data-act="hAll">${esc(S.hAll ? L('Hide', 'Скрыть', 'Sembunyikan') : L('Everything else I can do', 'Всё остальное, что я умею', 'Semua yang lain'))}</button></div>
@@ -1595,9 +1599,26 @@ function vEditor(lay, isGif) {
     ${isGif ? '' : `<div class="chips" style="margin-top:10px">${[0, 1, 2].map((v) => `<button class="chip ${lay.size === v ? 'on' : ''}" style="min-height:40px;min-width:52px;font-size:14px" data-act="lay" data-k="size" data-v="${v}">${[L('Small', 'Мелко', 'Kecil'), L('Medium', 'Средне', 'Sedang'), L('Large', 'Крупно', 'Besar')][v]}</button>`).join('')}</div>`}
     <div class="small" style="margin-top:8px">${esc(L('Changes are instant — nothing is redrawn.', 'Меняется мгновенно — ничего не перерисовывается.', 'Berubah seketika — tanpa digambar ulang.'))}</div></div>`;
 }
+/* my cartoons / comics as projects: always reachable from home and "My works", opened at the step where they are */
+function projState(k) {
+  const film = k.kind === 'film' || k.kind === 'us';
+  if (k.blocked) return [L('waits for your decision', 'ждёт вашего решения', 'menunggu keputusanmu'), '#b45309'];
+  if (k.busy) return [film && k.pics >= k.panels && k.panels ? L(`scenes come alive ${k.clips}/${k.panels}`, `оживают сцены ${k.clips}/${k.panels}`, `adegan hidup ${k.clips}/${k.panels}`)
+    : k.pics ? L(`drawing ${k.pics}/${k.panels}`, `рисую ${k.pics}/${k.panels}`, `menggambar ${k.pics}/${k.panels}`) : L('drawing the heroes', 'рисую героев', 'menggambar tokoh'), 'var(--acc)'];
+  if (film ? k.film : (k.panels && k.pics >= k.panels)) return [L('ready', 'готово', 'siap'), '#15803d'];
+  return [L('not finished — continue', 'не закончено — продолжить', 'belum selesai — lanjutkan'), 'var(--muted)'];
+}
+function projCards(list, max) {
+  return (list || []).slice(0, max || 30).map((k) => { const [st, col] = projState(k);
+    return `<button class="intent" data-act="pOpen" data-v="${k.id}" data-k="${k.kind || 'comic'}"><span class="thumb" style="flex-basis:64px;width:64px;height:64px">${k.cover ? `<img loading="lazy" src="${thumbUrl(k.cover)}" alt="" style="width:100%;height:100%;object-fit:cover">` : ''}</span>
+      <span style="flex-grow:1;min-width:0;display:flex;flex-direction:column;gap:3px;align-self:center"><span style="font-size:17px;font-weight:900;line-height:1.2">${esc(k.title || '…')}</span><span style="font-size:14px;font-weight:800;color:${col}">${esc(st)}</span></span>${ICON.chev}</button>`; }).join('');
+}
+function projLoad() { return api('/api/comics').then((l) => { S.projects = l; if (S.screen === 'home' || S.screen === 'works') { render.keep = true; render(); } }).catch(() => {}); }
 function vWorks() {
   return `${topBar({ back: true })}<div class="pad"><h1>${esc(TT().works)}</h1>
     <p class="sub">${esc(L('Only you can see these.', 'Их видите только вы.', 'Hanya Anda yang bisa melihatnya.'))}</p>
+    ${(S.projects || []).length ? `<div class="h2" style="margin-top:16px;font-size:17px">${esc(L('Cartoons and comics', 'Мультики и комиксы', 'Kartun dan komik'))}</div><div class="stack" style="margin-top:8px;gap:8px">${projCards(S.projects)}</div>
+    <div class="h2" style="margin-top:20px;font-size:17px">${esc(L('Pictures and videos', 'Картинки и видео', 'Gambar dan video'))}</div>` : ''}
     <div class="vgrid" style="margin-top:12px">${(S.worksSrv || []).filter((w) => !/\.gif$/i.test(w.path)).map((w) => `<a class="vthumb" href="${fileUrl(w.path)}" target="_blank" rel="noopener"><img loading="lazy" src="${thumbUrl(w.path, w.mtime)}" alt="">${/\.mp4$/i.test(w.path) ? `<span style="position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;border-radius:6px;padding:0 5px">▶</span>` : ''}</a>`).join('') || `<div class="small">${esc(L('Nothing yet.', 'Пока пусто.', 'Belum ada.'))}</div>`}</div></div>`;
 }
 function vGate() {
@@ -1855,6 +1876,15 @@ function cPip(x, step) {
   return pip.final || L('Here it is! Shall we send it?', 'Вот он! Отправим?', 'Ini dia! Kirim?');
 }
 function cPipRow(text, mood) { return `<div class="pad row" style="align-items:flex-end;gap:10px;margin-top:6px">${pipEl(72, false, mood)}<div class="bubble">${esc(text)}</div></div>`; }
+/* the steps as tabs: any step that already has something can be opened again (edit the heroes after the pictures, etc.) */
+function cTabs(x, step) {
+  const d = x.data, film = cFilm(x), heroesOk = d.characters.every((ch) => ch.portrait);
+  const tabs = [['heroes', L('Heroes', 'Герои', 'Tokoh'), true],
+    ['pics', L('Pictures', 'Картинки', 'Gambar'), heroesOk || d.panels.some((p) => p.image) || cBusy(x, 'panel:')]];
+  if (film) tabs.push(['clips', L('Scenes', 'Сцены', 'Adegan'), d.panels.some((p) => p.clip) || cBusy(x, 'clip:')]);
+  tabs.push(['final', film ? L('Film', 'Фильм', 'Film') : L('Comic', 'Комикс', 'Komik'), film ? !!d.film : d.panels.length && d.panels.every((p) => p.image)]);
+  return `<div class="ctabs">${tabs.map(([k, n, on]) => `<button class="ctab ${k === step ? 'on' : ''}" ${on ? `data-act="cView" data-v="${k}"` : 'disabled'}>${esc(n)}</button>`).join('')}</div>`;
+}
 function cDots(step, film) {
   const steps = film ? ['idea', 'heroes', 'pics', 'clips', 'final'] : ['idea', 'heroes', 'pics', 'final'], si = steps.indexOf(step);
   return `<div style="display:flex;gap:4px;align-items:center;justify-content:center;margin:8px 0 2px">${steps.map((s2, i) => `<span style="display:block;width:${i === si ? 18 : 7}px;height:7px;border-radius:4px;background:${i <= si ? 'var(--acc)' : '#cbd5e1'}"></span>`).join('')}</div>`;
@@ -1902,7 +1932,7 @@ function vComic() {
   const d = x.data, film = cFilm(x), step = cStep(x), busyAny = (x.jobs || []).length;
   const mood = step === 'final' ? 'happy' : busyAny ? 'think' : '';
   const styleName = (CSTY().find((s2) => s2[0] === x.style) || [0, x.style])[1];
-  let side = cPipRow(cPip(x, step), mood) + cDots(step, film);
+  let side = cPipRow(cPip(x, step), mood) + cTabs(x, step);
   if (step === 'heroes') side += `<div class="pad small" style="text-align:center;margin-top:6px">${esc(L('Style:', 'Стиль:', 'Gaya:'))} <button class="linkbtn" data-act="cStyleOpen">${esc(styleName)}</button></div>
     ${c.styleOpen ? `<div class="pad chips" style="justify-content:center;margin-top:6px">${CSTY().map(([k, n]) => `<button class="chip ${x.style === k ? 'on' : ''}" data-act="cStyle" data-v="${k}">${esc(n)}</button>`).join('')}</div>` : ''}`;
   let main = `<div class="pad"><h1 style="margin:6px 0 0">${esc(d.title || cKindText(d.kind === 'us' ? 'us' : film ? 'film' : d.kind === 'tale' ? 'tale' : 'comic').t)}</h1>${gateCards(x)}`;
@@ -1913,10 +1943,14 @@ function vComic() {
         <div style="flex:1;min-width:0"><div style="font-weight:900;font-size:18px">${esc(ch.name)}</div><div class="small">${esc(ch.role || '')}</div></div>
         <button class="btn3" style="min-height:44px;font-size:14px;${ready || cFail(x, 'cast:' + ch.id) ? '' : 'opacity:.4'}" data-act="${ready || cFail(x, 'cast:' + ch.id) ? 'cRecast' : 'cWaitMsg'}" data-v="${ch.id}">${esc(L('Redo', 'Переделать', 'Ulangi'))}</button></div>`; }).join('')}</div>`;
     const ok = d.characters.every((ch) => ch.portrait) && !cBusy(x, 'cast:');
-    main += `<div class="stack" style="margin-top:16px">${cMainBtn(L('Next — draw the story', 'Дальше — рисуем историю', 'Lanjut — gambar ceritanya'), 'cDraw', ok)}
+    const hasPics = d.panels.some((p) => p.image) || cBusy(x, 'panel:');
+    main += `<div class="stack" style="margin-top:16px">${hasPics ? cMainBtn(L('To the pictures', 'К картинкам', 'Ke gambar'), 'cView" data-v="pics', true) : cMainBtn(L('Next — draw the story', 'Дальше — рисуем историю', 'Lanjut — gambar ceritanya'), 'cDraw', ok)}
       <button class="btn3" style="width:100%" data-act="cAnother">${esc(L('Another story', 'Другой сюжет', 'Cerita lain'))}</button></div>`;
   } else if (step === 'pics' || step === 'clips') {
-    const clips = step === 'clips';
+    const clips = step === 'clips', stale = (d.stale || []).filter((i) => i < d.panels.length);
+    if (stale.length && !clips) main += `<div class="card gatecard"><div style="font-weight:900">${esc(L('A hero has a new look', 'У героя новая внешность', 'Tokoh punya tampilan baru'))}</div>
+      <div class="small" style="margin-top:4px">${esc(L(`Pictures ${stale.map((i) => i + 1).join(', ')} still show the old one. Redraw them?`, `На картинках ${stale.map((i) => i + 1).join(', ')} он ещё старый. Перерисовать их?`, `Gambar ${stale.map((i) => i + 1).join(', ')} masih yang lama. Gambar ulang?`))}</div>
+      <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" style="width:auto;min-height:44px;padding:0 16px;font-size:15px" data-act="cStale" data-v="redraw">${esc(L('Redraw them', 'Перерисовать', 'Gambar ulang'))}</button><button class="btn3" style="width:auto;min-height:44px;padding:0 16px;font-size:15px" data-act="cStale" data-v="keep">${esc(L('Keep as is', 'Оставить как есть', 'Biarkan'))}</button></div></div>`;
     main += `<div class="cg">${d.panels.map((p, i) => { const role = (clips ? 'clip:' : 'panel:') + i, j = cJob(x, role), has = clips ? p.clip : p.image, failed = cFail(x, role);
       const media2 = clips ? (p.clip && !j ? `<video src="${fileUrl(p.clip)}" poster="${p.image ? fileUrl(p.image) : ''}" controls playsinline preload="none" style="width:100%;display:block;border-radius:12px;background:#000"></video>`
           : `<div class="ppic" style="aspect-ratio:9/16;align-items:flex-end;padding-bottom:10px;${p.image ? `background:url('${thumbUrl(p.image)}') center/cover` : ''}"><span>${esc(failed ? cFailTxt(x, role, L('did not work — try again', 'не вышло — ещё раз', 'gagal — coba lagi')) : cWait(j, L('bringing to life…', 'оживляю…', 'menghidupkan…'), true))}</span></div>`)
@@ -2046,6 +2080,8 @@ async function cAct(a, d) {
       case 'cStyleOpen': S.c.styleOpen = !S.c.styleOpen; re(); break;
       case 'cStyle': S.c.styleOpen = false; S.c.x = await api(`/api/comics/${id()}/style`, { style: d.v }); re(); cPoll(); break;
       case 'cRecast': whyRedo('cast:' + d.v); break;
+      case 'cView': await cSaveEdits(); S.c.view = d.v; re(); window.scrollTo(0, 0); break;
+      case 'cStale': { const st = S.c.x.data.stale || []; try { if (d.v === 'redraw') await api(`/api/comics/${id()}/draw`, { panels: st }); else await api(`/api/comics/${id()}/draw`, { panels: [], keep: true }); } catch (x) { toast(x.message); } S.c.view = 'pics'; await cLoad(id()); break; }
       case 'cDraw': await api(`/api/comics/${id()}/draw`, {}); S.c.view = cFilm(S.c.x) ? null : 'pics'; await cLoad(id()); window.scrollTo(0, 0); break;
       case 'cRedraw': await cSaveEdits(); whyRedo('panel:' + d.v); break;
       case 'cAnimate': await cSaveEdits(); await api(`/api/comics/${id()}/animate`, {}); S.c.view = null; await cLoad(id()); window.scrollTo(0, 0); break;
@@ -2614,7 +2650,8 @@ document.addEventListener('click', async (e) => {
     case 'uploadSoon': toast(TT().uploadSoon); break;
     case 'upDel': { const k = taskById(S.sec, S.task), r = R[k.r]; if (r.multi) S.ups.splice(+d.v, 1); else S.ups[+d.v] = null; render.keep = true; render(); break; }
     case 'orderSoon': toast(L('Ordering printed things comes later. Download the file meanwhile.', 'Заказ печати появится позже. Пока скачайте файл.', 'Pesan cetak hadir nanti.')); break;
-    case 'works': try { S.worksSrv = await api('/api/gallery?limit=90'); } catch (x) { S.worksSrv = []; } go('works'); break;
+    case 'works': try { S.worksSrv = await api('/api/gallery?limit=90'); } catch (x) { S.worksSrv = []; } projLoad(); go('works'); break;
+    case 'pOpen': { const kk = CKIND[d.k] || 'comic'; Object.assign(S.c, { x: null, kind: kk, task: kk === 'film' ? 'clip' : kk, view: null, idea: '', err: '', editing: null }); go('comic', { sec: S.sec, task: S.c.task }); await cLoad(d.v); break; }
     case 'adult': go(S.adultOk ? 'adult' : 'gate', { after: 'adult' }); if (S.adultOk) aEnter(); break;
     case 'adultYes': S.adultOk = true; LS.set('adultOk', true); go(S.after || 'adult'); aEnter(); break;
     case 'studio': go(S.adultOk ? 'studio' : 'gate', { after: 'studio' }); break;

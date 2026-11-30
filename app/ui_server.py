@@ -271,6 +271,12 @@ def _comic_after(job):
     c = ST.comic(m["id"])
     if not c:
         return
+    if m["role"].startswith("cast:") and job["status"] == "done" and (job.get("result") or {}).get("outputs"):
+        d, hid, files = c["data"], m["role"][5:], ST.comic_files(c["id"])
+        old = [i for i, p in enumerate(d["panels"]) if hid in (p.get("chars") or []) and files.get(f"panel:{i}")]
+        if old:                                 # the hero got a new look after the pictures: offer to redraw those
+            d["stale"] = sorted(set(d.get("stale") or []) | set(old))
+            ST.save_comic(c["id"], d)
     _comic_blocked(c, m["role"], job)
     c = ST.comic(m["id"])
     if c["data"].get("auto"):
@@ -811,7 +817,24 @@ def _cast(cid, c, chars, u):
 
 @app.get("/api/comics")
 def comics_list(request: Request):
-    return ST.comics_of(me(request)["id"])
+    """my comics / cartoons with what is needed to show them as projects: a cover, where they are, whether something is being made"""
+    out = []
+    busy = {}
+    for k in ORDER:
+        m = JOBS[k]["input"].get("_comic")
+        if m and JOBS[k]["status"] in ("queued", "running"):
+            busy[m["id"]] = busy.get(m["id"], 0) + 1
+    for r in ST.comics_of(me(request)["id"]):
+        files = ST.comic_files(r["id"])
+        n = r.pop("n", 0)
+        pics = sum(1 for i in range(n) if files.get(f"panel:{i}"))
+        clips = sum(1 for i in range(n) if files.get(f"clip:{i}"))
+        cover = next((files[f"panel:{i}"][0] for i in range(n) if files.get(f"panel:{i}")), None) \
+            or next((v[0] for k2, v in files.items() if k2.startswith("cast:") and v), None)
+        r.update(cover=cover, panels=n, pics=pics, clips=clips, film=(files.get("film") or [None])[0],
+                 busy=busy.get(r["id"], 0), blocked=r.pop("blocked", 0))
+        out.append(r)
+    return out
 
 
 @app.post("/api/pip")
@@ -1124,8 +1147,17 @@ async def comic_draw(cid: str, request: Request):
     d = _comic_out(c)["data"]
     if any(not ch.get("portrait") for ch in d["characters"]):
         raise HTTPException(400, "draw the heroes first")
-    idx = [int(b["panel"])] if b.get("panel") is not None else list(range(len(d["panels"])))
+    if b.get("panels") is not None:          # some pictures again (a hero got a new look); keep=true: leave them as they are
+        idx = [int(i) for i in b["panels"]]
+    else:
+        idx = [int(b["panel"])] if b.get("panel") is not None else list(range(len(d["panels"])))
     idx = [i for i in idx if 0 <= i < len(d["panels"])]
+    raw = c["data"]
+    if raw.get("stale"):
+        raw["stale"] = [] if b.get("keep") else [i for i in raw["stale"] if i not in idx]
+        ST.save_comic(cid, raw)
+    if not idx:
+        return {"jobs": []}
     u = me(request)
     _limit_ok(u, len(idx))
     for i in idx:

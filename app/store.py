@@ -372,6 +372,7 @@ def comics_of(uid, limit=30):
     for r in rows:
         dd = _json.loads(r.pop("data")) or {}
         r["title"], r["kind"] = dd.get("title", ""), dd.get("kind", "comic")
+        r["n"], r["blocked"] = len(dd.get("panels") or []), len(dd.get("blocked") or {})
     return rows
 
 
