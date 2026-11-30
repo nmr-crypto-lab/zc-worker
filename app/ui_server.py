@@ -8,7 +8,7 @@ cookie keeps them signed in. Everyone sees only their own jobs, results and movi
 The admin page (/admin) needs the admin password ($ZC_ADMIN_PASSWORD or <volume>/zc/state/admin_password.txt);
 signing in with it makes you the owner account, which sees everything.
 """
-import asyncio, base64, random, glob, hashlib, hmac, json, os, queue, re, secrets, sys, threading, time, traceback, uuid, mimetypes
+import asyncio, base64, random, subprocess, glob, hashlib, hmac, json, os, queue, re, secrets, sys, threading, time, traceback, uuid, mimetypes
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import zc_paths as P
@@ -725,6 +725,7 @@ def _comic_out(c):
         p["clips"] = files.get(f"clip:{i}", [])
         p["clip"] = p["clips"][0] if p["clips"] else None
     d["film"] = (files.get("film") or [None])[0]
+    d["subs"] = {k[4:]: v[0] for k, v in files.items() if k.startswith("sub:") and v}
     jobs = [{"id": k, "role": JOBS[k]["input"]["_comic"]["role"], "status": JOBS[k]["status"],
              "progress": JOBS[k].get("progress"), "queue_pos": _qpos(k)}
             for k in ORDER if JOBS[k]["status"] in ("queued", "running") and (JOBS[k]["input"].get("_comic") or {}).get("id") == c["id"]]
@@ -1162,6 +1163,49 @@ async def comic_redo(cid: str, request: Request):
         ST.drop_comic_role(cid, "film")
         jobs = [enqueue(dict(CM.clip_input(c["style"], d, i, d.get("lang") or "en"), _comic={"id": cid, "role": role}), u["id"])]
     return {"say": r["say"], "action": r["action"], "jobs": jobs}
+
+
+SUBS_LOCK = threading.Lock()
+
+
+def _subs_python():
+    """faster-whisper lives in the image; on an older image a dev venv may have it"""
+    import importlib.util
+    if importlib.util.find_spec("faster_whisper"):
+        return sys.executable
+    for p in ("/tmp/ttsenv/bin/python", "/workspace/zc/venv/bin/python"):
+        if os.path.exists(p):
+            return p
+    raise HTTPException(503, "subtitles are not set up on this server yet")
+
+
+@app.post("/api/comics/{cid}/subs")
+async def comic_subs(cid: str, request: Request):
+    """subtitles in any language burned into a copy of the finished film (~20-40 s, no video generation). Body: {"lang": "en"}"""
+    c = _comic_or_404(request, cid)
+    lang = str((await request.json()).get("lang") or "")
+    import subs as SB
+    if lang not in SB.LANGS:
+        raise HTTPException(400, "unknown language")
+    files = ST.comic_files(cid)
+    if not files.get("film"):
+        raise HTTPException(400, "put the film together first")
+    u = me(request)
+    py = _subs_python()
+
+    def run():
+        with SUBS_LOCK:                                    # one at a time: it uses the GPU next to the generations
+            r = subprocess.run([py, "-u", os.path.join(APP_DIR, "subs.py"), cid, lang], capture_output=True, text=True, timeout=600)
+        if r.returncode != 0:
+            print("[subs]", r.stdout[-800:], r.stderr[-1500:], flush=True)
+            raise HTTPException(500, "subtitles failed, try again")
+        return f"video/film/{cid}_sub_{lang}.mp4"
+    key = await asyncio.to_thread(run)
+    ST.add_file(key, u["id"], None, "video")
+    ST.drop_comic_role(cid, f"sub:{lang}")
+    ST.add_comic_file(key, cid, f"sub:{lang}")
+    ST.event("comic_subs", u["id"], {"id": cid, "lang": lang})
+    return {"path": key, "lang": lang}
 
 
 @app.post("/api/comics/{cid}/auto")

@@ -1174,6 +1174,7 @@ function hsWidget(kind, m) {
     return `<div class="haw" style="display:flex;flex-direction:column;align-items:center">
       ${d.film ? `<video src="${fileUrl(d.film)}" controls autoplay muted playsinline style="width:100%;max-width:360px;border-radius:16px;background:#000"></video>` : img ? `<img src="${fileUrl(img.image)}" alt="" style="width:100%;max-width:360px;border-radius:16px">` : ''}
       ${d.film ? `<button class="btn" style="margin-top:12px" data-act="hsSend">${esc(L('Send to the family', 'Отправить родным', 'Kirim ke keluarga'))}</button>` : ''}
+      ${d.film ? `<button class="btn2" style="margin-top:8px" data-act="hsSubs">${esc(L('Subtitles in another language', 'Субтитры на другом языке', 'Subtitle bahasa lain'))}</button>` : ''}
       <button class="btn2" style="margin-top:8px" data-act="hsComic">${esc(a.comicBusy ? L('Putting it together…', 'Собираю…', 'Menyusun…') : L('As a comic picture', 'Комиксом-картинкой', 'Sebagai gambar komik'))}</button></div>`; }
   return '';
 }
@@ -1239,6 +1240,7 @@ async function hsAct(act, d) {
       hsPoll(); break; }
     case 'hsSend': { try { const b = await (await fetch(fileUrl(a.x.data.film))).blob(), f = new File([b], (a.x.data.title || 'cartoon') + '.mp4', { type: 'video/mp4' });
       if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); break; } catch (e) { if (e.name === 'AbortError') break; } } dl(f); } catch (x) { toast(x.message); } break; }
+    case 'hsSubs': subsSheet(a.x.id, a.x.data.title, a.x.data.subs); break;
     case 'hsComic': { if (a.comicBusy) break; a.comicBusy = true; hDraw();
       try { const r = await api(`/api/comics/${a.x.id}/final`, {}); window.open(fileUrl(r.path), '_blank'); } catch (x) { toast(x.message); }
       a.comicBusy = false; hDraw(); break; }
@@ -1293,6 +1295,42 @@ function whyRedo(role) {
     const v = b.dataset.why; go2(v === '@' ? ($('#whyin').value || '').trim() : v);
   });
   box.querySelector('#whyin').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go2(e.target.value.trim()); } });
+}
+/* subtitles for a finished cartoon: pick a language, ~half a minute, then watch or send the copy with subtitles */
+const SUB_LANGS = [['en', 'English'], ['ru', 'Русский'], ['id', 'Bahasa Indonesia'], ['de', 'Deutsch'], ['es', 'Español'], ['fr', 'Français'], ['it', 'Italiano'], ['pt', 'Português']];
+function subsSheet(cid, title, have) {
+  const box = document.createElement('div');
+  box.className = 'why';
+  const pick = () => {
+    box.innerHTML = `<div class="wb"><div class="wq">${pipEl(44, false, 'talk')}<span>${esc(L('Subtitles in which language?', 'Субтитры на каком языке?', 'Subtitle bahasa apa?'))}</span></div>
+      <div class="chips">${SUB_LANGS.map(([k, n]) => `<button class="chip" data-sub="${k}">${esc(n)}${have && have[k] ? ' ✓' : ''}</button>`).join('')}</div>
+      <div class="small" style="margin-top:10px">${esc(L('The film stays as it is — a copy gets the subtitles. About half a minute.', 'Сам мультик не меняется — субтитры получит копия. Это около полуминуты.', 'Filmnya tetap — salinannya diberi subtitle. Sekitar setengah menit.'))}</div>
+      <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="lnk" data-sub="#">${esc(L('Close', 'Закрыть', 'Tutup'))}</button></div></div>`;
+  };
+  const busy = (n) => { box.innerHTML = `<div class="wb"><div class="wq">${pipEl(44, false, 'think')}<span>${esc(L(`Listening to the cartoon and writing ${n} subtitles…`, `Слушаю мультик и пишу субтитры (${n})…`, `Mendengarkan dan menulis subtitle ${n}…`))}</span></div>
+      <div class="bar" style="margin-top:14px"><i class="ind" style="width:40%"></i></div></div>`; };
+  const done = (path, n) => {
+    box.innerHTML = `<div class="wb"><div class="wq">${pipEl(44, false, 'happy')}<span>${esc(L(`Here it is with ${n} subtitles.`, `Готово, с субтитрами (${n}).`, `Ini dengan subtitle ${n}.`))}</span></div>
+      <video src="${fileUrl(path)}" controls autoplay playsinline style="width:100%;max-height:52vh;border-radius:14px;background:#000;margin-top:10px"></video>
+      <button class="btn" style="margin-top:10px" data-sub="@send">${esc(L('Send', 'Отправить', 'Kirim'))}</button>
+      <div class="row" style="justify-content:space-between;margin-top:10px"><button class="lnk" data-sub="@more">${esc(L('Another language', 'Другой язык', 'Bahasa lain'))}</button><button class="lnk" data-sub="#">${esc(L('Close', 'Закрыть', 'Tutup'))}</button></div></div>`;
+    box.dataset.path = path;
+  };
+  pick(); document.body.appendChild(box);
+  box.addEventListener('click', async (e) => {
+    if (e.target === box && !box.dataset.busy) return box.remove();
+    const b = e.target.closest('[data-sub]'); if (!b || box.dataset.busy) return;
+    const v = b.dataset.sub;
+    if (v === '#') return box.remove();
+    if (v === '@more') return pick();
+    if (v === '@send') { try { const bl = await (await fetch(fileUrl(box.dataset.path))).blob(), f = new File([bl], (title || 'cartoon').replace(/[^\p{L}\p{N} _-]/gu, '').slice(0, 40) + '.mp4', { type: 'video/mp4' });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (x) { if (x.name === 'AbortError') return; } } dl(f); } catch (x) { toast(x.message); } return; }
+    const name = (SUB_LANGS.find((l) => l[0] === v) || [, v])[1];
+    if (have && have[v]) return done(have[v], name);
+    box.dataset.busy = '1'; busy(name);
+    try { const r = await api(`/api/comics/${cid}/subs`, { lang: v }); have = Object.assign(have || {}, { [v]: r.path }); delete box.dataset.busy; done(r.path, name); }
+    catch (x) { delete box.dataset.busy; toast(x.message); pick(); }
+  });
 }
 function hMsgs() {
   const bot = 'background:var(--card);box-shadow:0 1px 3px rgba(23,32,51,.08);font-size:16px;font-weight:600;max-width:88%;padding:9px 13px';
@@ -1840,6 +1878,7 @@ function vComic() {
       main += `<div class="final-comic" style="margin-top:12px;border-radius:14px;overflow:hidden;background:#e2e8f0;min-height:320px;display:flex;align-items:center;justify-content:center">${c.finalUrl && c.finalSig === sig ? `<img src="${c.finalUrl}" alt="${esc(d.title)}" style="width:100%;display:block">` : `<span class="small">${esc(L('Putting it together…', 'Собираю комикс…', 'Menyusun komik…'))}</span>`}</div>`;
     }
     const acts = `<button class="btn" data-act="cSave">${esc(L('Send', 'Отправить', 'Kirim'))}</button>
+        ${film ? `<button class="btn2" data-act="cSubs">${esc(L('Subtitles in another language', 'Субтитры на другом языке', 'Subtitle bahasa lain'))}</button>` : ''}
         <button class="btn2" data-act="cEdit">${esc(L('Change something', 'Поправить', 'Ubah sesuatu'))}</button>
         <button class="btn3" style="width:100%" data-act="cNew">${esc(film ? L('New cartoon', 'Новый мультик', 'Kartun baru') : d.kind === 'tale' ? L('New story', 'Новая сказка', 'Dongeng baru') : L('New comic', 'Новый комикс', 'Komik baru'))}</button>`;
     main += `<div class="stack final-comic main-acts" style="margin-top:14px;gap:10px">${acts}</div>`;
@@ -1955,6 +1994,7 @@ async function cAct(a, d) {
       case 'cLineDone': S.c.editing = null; await cSaveEdits(); re(); break;
       case 'cDone': await cSaveEdits(); S.c.view = null; re(); window.scrollTo(0, 0); break;
       case 'cEdit': S.c.view = 'pics'; re(); break;
+      case 'cSubs': subsSheet(S.c.x.id, S.c.x.data.title, S.c.x.data.subs); break;
       case 'cSave': {
         await cSaveEdits(); let f;
         if (cFilm(S.c.x)) { const b = await (await fetch(fileUrl(S.c.x.data.film))).blob(); f = new File([b], (S.c.x.data.title || 'film').replace(/[^\p{L}\p{N} _-]/gu, '').slice(0, 40) + '.mp4', { type: 'video/mp4' }); }
