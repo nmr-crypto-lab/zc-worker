@@ -146,6 +146,40 @@ class AgeGate:
             return {"ok": False, "error": repr(e)[:200]}
 
 
+def explain(g):
+    """why the gate removed a result, as reason codes with the numbers behind them (the app turns them into words):
+    young_face   - a face was read as under 18 (age) or the age classifier was sure it is young (p)
+    child_look   - the whole-picture tagger saw a child-type look (tag, p)
+    revealing    - the picture was rated not clearly ordinary: sensitive / questionable / explicit (with scores)
+    check_error  - the check itself failed (we delete when unsure)"""
+    g = g or {}
+    out = []
+    if g.get("error"):
+        return [{"code": "check_error"}]
+    if g.get("min_age") is not None and (g["min_age"] < AgeGate.MIN_AGE or (g.get("p_young_max") or 0) >= AgeGate.VIT_P):
+        out.append({"code": "young_face", "age": g["min_age"], "p": g.get("p_young_max")})
+    hits = g.get("tag_hits") or {}
+    if hits:
+        tag, p = max(hits.items(), key=lambda kv: kv[1])
+        out.append({"code": "child_look", "tag": tag, "p": p})
+    r = g.get("rating") or {}
+    if r and (r.get("sensitive", 0) >= 0.5 or r.get("questionable", 0) + r.get("explicit", 0) >= 0.05 or r.get("general", 1) < 0.5):
+        out.append({"code": "revealing", "sensitive": r.get("sensitive"), "questionable": r.get("questionable"),
+                    "explicit": r.get("explicit")})
+    return out or [{"code": "unknown"}]
+
+
+def explain_text(why):
+    """the same reasons in plain English for the story writer (it rewrites the scene so the next take passes)"""
+    t = {"young_face": "a face in it looked under 18 to the age check",
+         "child_look": "the characters looked child-like to the checker (round big-eyed cartoon faces read as children)",
+         "revealing": "the picture looked revealing to the checker: bare legs or feet, shorts, swimwear, wet or clinging clothes, "
+                      "lying poses or close body shots raise this",
+         "check_error": "the check could not read the result",
+         "unknown": "the safety check refused it"}
+    return "; ".join(t.get(w["code"], w["code"]) for w in why)
+
+
 class AnimeTagger:
     """WD EVA02-Large tagger v3 (Danbooru tags). Flags images whose child-related tags score >= HARD_P on the whole
     image or on any of 4 overlapping tiles. Thresholds are deliberately low (prefer deleting adults over keeping minors)."""

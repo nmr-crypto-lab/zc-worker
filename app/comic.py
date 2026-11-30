@@ -281,6 +281,46 @@ Rules: change only what the user complained about; keep names, the story and eve
 For a hero from a real person who "does not look like them": describe the visible features from their photo in "look" (hair, glasses, beard, face shape, age)."""
 
 
+FIX = """A safety check removed one hero picture / picture / clip of a short family cartoon before anyone saw it.
+You get the text that went to the model, pictures for context and the reason the checker gave. The check stays as it is;
+your job is to change the TEXT so the next take passes while the story stays the same. Return ONLY JSON:
+{"action": "rewrite|reseed", "look": "new hero look (only for a hero; English, one line)",
+ "scene": "new scene (only for a picture; English, one concrete shot, characters by name)",
+ "motion": "new motion (only for a clip; English, one sentence)",
+ "say": "to the user in UILANG, 1-2 short friendly sentences: what in this shot the checker did not like, in plain words, and what you suggest changing. Under 220 characters"}
+How to fix by reason:
+- revealing: keep clothes on and dry, cover legs (long trousers, a sundress below the knee, a light jacket), shoes on, no lying or
+  stretching poses, no close-ups of bodies; for water scenes keep people at the edge (dipping toes, waving, building a sandcastle) instead of jumping in;
+- child-like look: say clearly the characters are grown-ups ("a young woman in her late twenties"), adult proportions, calm adult
+  body language; never make anyone younger, never add anything romantic or revealing;
+- a young face: same as child-like look, plus a medium or wide shot instead of a face close-up.
+Use "reseed" only if the text has nothing that could cause it. Keep names, the place, the mood and the spoken lines.
+Never add text or letters to pictures."""
+
+
+def fix_plan(d, role, reason, ui_lang, images):
+    """the safety check removed role (cast:<id> | panel:<i> | clip:<i>); reason in plain English -> {"action", text, "say"}"""
+    kind, key = role.split(":", 1)
+    if kind == "cast":
+        ch = next(c for c in d["characters"] if c["id"] == key)
+        asked = f"HERO {ch['name']} ({ch.get('role', '')}). Look: {ch['look']}"
+    else:
+        p = d["panels"][int(key)]
+        asked = f"{'PICTURE' if kind == 'panel' else 'CLIP'} {int(key) + 1}. Scene: {p['scene']}" + (f" Motion: {p.get('motion', '')}" if kind == "clip" else "")
+    content = []
+    for label, b64 in images:
+        content += [{"type": "text", "text": label}, {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": b64}}]
+    content.append({"type": "text", "text": f"{asked}\n\nWhy the checker removed it: {reason}"})
+    r = llm.ask_json(FIX.replace("UILANG", LANGS.get(ui_lang, "English")), content, max_tokens=700)
+    out = {"action": "rewrite" if r.get("action") == "rewrite" else "reseed", "say": _s(r.get("say"), 300)}
+    want = {"cast": "look", "panel": "scene", "clip": "motion"}[kind]
+    if _s(r.get(want), 400):
+        out[want] = _s(r.get(want), 400)
+    elif out["action"] == "rewrite":
+        out["action"] = "reseed"
+    return out
+
+
 def redo_plan(d, role, why, lang, images):
     """role: cast:<id> | panel:<i> | clip:<i>; images: [(label, base64 jpeg)] -> {"action", "look"/"scene"/"motion", "say"}"""
     kind, key = role.split(":", 1)

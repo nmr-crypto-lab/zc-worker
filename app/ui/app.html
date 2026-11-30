@@ -128,6 +128,7 @@ svg.pip{cursor:pointer}
 .hme{align-self:flex-end;background:var(--acc-bg);border-radius:16px 16px 4px 16px;padding:7px 12px;font-size:15px;font-weight:700;max-width:85%;order:-1;margin-bottom:-2px}
 .hx{display:flex;flex-direction:column;gap:10px;width:100%;align-items:center;transition:opacity .35s,transform .35s}.hx.later{opacity:0;transform:translateY(8px);pointer-events:none}
 /* the album made in the chat with Pip */
+.gatecard{margin-top:12px;text-align:left;border:2px solid #f59e0b;background:#fffbeb;width:100%;box-sizing:border-box}.gpip{display:flex;gap:10px;align-items:center;margin-top:10px;font-weight:700}.gpip svg{flex:none}
 .haw{width:100%;text-align:left}.haw .algrid{grid-template-columns:repeat(4,1fr);gap:6px}.haw .algrid .upslot{border-radius:12px;font-size:12px;gap:4px;padding:4px}
 .hach{margin-top:10px}.hach:first-child{margin-top:0}
 .hachT{border:0;background:none;padding:2px 0;font:inherit;font-size:17px;font-weight:900;color:#6b4a2b;cursor:pointer;text-align:left}
@@ -1174,9 +1175,9 @@ function hsWidget(kind, m) {
   }
   if (kind === 'smaking') { const pr = hsProgress();
     return `<div class="haw"><div class="bar"><i style="width:${Math.round(6 + pr.frac * 94)}%"></i></div>
-      <div class="small" style="text-align:center;margin-top:6px;font-weight:800">${pr.steps.map(([l, k, n]) => `${esc(l)} ${k}/${n}`).join(' · ')}</div></div>`; }
+      <div class="small" style="text-align:center;margin-top:6px;font-weight:800">${pr.steps.map(([l, k, n]) => `${esc(l)} ${k}/${n}`).join(' · ')}</div>${gateCards(a.x)}</div>`; }
   if (kind === 'sdone') { const d = a.x.data, img = d.panels.find((p) => p.image);
-    return `<div class="haw" style="display:flex;flex-direction:column;align-items:center">
+    return `<div class="haw" style="display:flex;flex-direction:column;align-items:center">${gateCards(a.x)}
       ${d.film ? `<video src="${fileUrl(d.film)}" controls autoplay muted playsinline style="width:100%;max-width:360px;border-radius:16px;background:#000"></video>` : img ? `<img src="${fileUrl(img.image)}" alt="" style="width:100%;max-width:360px;border-radius:16px">` : ''}
       ${d.film ? `<button class="btn" style="margin-top:12px" data-act="hsSend">${esc(L('Send to the family', 'Отправить родным', 'Kirim ke keluarga'))}</button>` : ''}
       ${d.film ? `<button class="btn2" style="margin-top:8px" data-act="hsSubs">${esc(L('Subtitles in another language', 'Субтитры на другом языке', 'Subtitle bahasa lain'))}</button>` : ''}
@@ -1253,16 +1254,23 @@ async function hsAct(act, d) {
   }
 }
 async function hsPoll() {
-  clearTimeout(hsPoll.t); const a = S.hs; if (!a || !a.x || a.step !== 'making') return;
+  clearTimeout(hsPoll.t); const a = S.hs; if (!a || !a.x || (a.step !== 'making' && !(a.step === 'done' && gateBusy(a.x)))) return;
   try { a.x = await api('/api/comics/' + a.x.id); } catch (e) {}
   const d = a.x.data;
-  if (!d.auto && !a.x.jobs.length && d.auto_done) {
+  if (a.step === 'making' && !d.auto && !a.x.jobs.length && d.auto_done) {
     a.step = 'done'; LS.set('hsMaking', null);
-    hPip({ t: (d.pip && d.pip.final) || L('Your cartoon is ready!', 'Мультик готов!', 'Kartun siap!'), al: 'sdone' });
-    if (S.screen !== 'home') toast(L('Your cartoon is ready!', 'Мультик готов!', 'Kartun siap!'));
-    return;
+    const blocked = gateList(a.x).length;
+    hPip({ t: blocked ? L('The cartoon is almost ready, but the safety check stopped one part. Here is why and how I suggest fixing it:', 'Мультик почти готов, но проверка безопасности остановила одну часть. Вот почему и как предлагаю переделать:', 'Kartun hampir siap, tapi pemeriksaan keamanan menghentikan satu bagian. Ini alasannya dan usulku:')
+      : (d.pip && d.pip.final) || L('Your cartoon is ready!', 'Мультик готов!', 'Kartun siap!'), al: 'sdone' });
+    if (S.screen !== 'home') toast(blocked ? L('One part of the cartoon needs your decision', 'Одна часть мультика ждёт вашего решения', 'Satu bagian kartun perlu keputusanmu') : L('Your cartoon is ready!', 'Мультик готов!', 'Kartun siap!'));
   }
-  hDraw(); hsPoll.t = setTimeout(hsPoll, 4000);
+  hDraw();
+  if (a.step === 'making' || gateBusy(a.x)) hsPoll.t = setTimeout(hsPoll, 4000);
+}
+function hsResume() {        // after "redo it like this" in the chat: Pip makes that part and joins the film again
+  const a = S.hs; a.step = 'making'; LS.set('hsMaking', a.x.id);
+  hPip({ t: L('Redoing that part, then I put the film together again.', 'Переделываю эту часть, потом заново соберу фильм.', 'Memperbaiki bagian itu, lalu menyusun film lagi.'), al: 'smaking' });
+  hsPoll();
 }
 setTimeout(() => {
   const m = LS.get('hsMaking', null), dr = LS.get('hsDraft', null);
@@ -1281,7 +1289,47 @@ const WHY = {
   panel: () => [L('Heroes look different', 'Герои не похожи', 'Tokoh beda'), L('Something else happens', 'Происходит не то', 'Adegan salah'), L('Wrong place', 'Не то место', 'Tempat salah'), L('Faces or hands broken', 'Кривые лица или руки', 'Wajah/tangan rusak')],
   clip: () => [L('Odd movement', 'Странное движение', 'Gerakan aneh'), L('Faces change', 'Лица меняются', 'Wajah berubah'), L('Too static', 'Слишком статично', 'Terlalu diam'), L('Wrong voice or line', 'Не тот голос или реплика', 'Suara salah')],
 };
-function whyRedo(role) {
+/* the safety check removed a hero / picture / clip: say why in plain words, and Pip offers a rewrite that should pass */
+function gateWhy(why) {
+  return (why || []).map((w) => ({
+    young_face: L(`A face looked younger than 18 to the age check${w.age != null ? ` (it estimated ${w.age})` : ''}.`, `Лицо показалось проверке моложе 18 лет${w.age != null ? ` (оценка: ${w.age})` : ''}.`, `Wajah terlihat di bawah 18 tahun bagi pemeriksa${w.age != null ? ` (perkiraan ${w.age})` : ''}.`),
+    child_look: L('The heroes looked child-like to the checker — round big-eyed cartoon faces often read as children.', 'Герои показались проверке похожими на детей — круглые мультяшные лица с большими глазами часто так выглядят.', 'Tokoh terlihat seperti anak-anak bagi pemeriksa — wajah kartun bermata besar sering terbaca begitu.'),
+    revealing: L('The shot looked too revealing to the checker: bare legs or feet, shorts, wet or clinging clothes, lying poses or close body shots.', 'Кадр показался проверке слишком открытым: голые ноги или ступни, шорты, мокрая или облегающая одежда, лежачие позы или крупные планы тела.', 'Adegan terlihat terlalu terbuka bagi pemeriksa: kaki atau telapak telanjang, celana pendek, baju basah atau ketat, pose berbaring.'),
+    check_error: L('The check could not read the result, so it was removed to be safe.', 'Проверка не смогла прочитать результат, и его удалили на всякий случай.', 'Pemeriksa tidak bisa membaca hasilnya, jadi dihapus demi aman.'),
+  }[w.code] || L('The safety check refused it.', 'Проверка безопасности его не пропустила.', 'Pemeriksaan keamanan menolaknya.')));
+}
+function gateRole(x, role) {
+  const [k, v] = role.split(':'), ch = (x.data.characters || []).find((c) => c.id === v);
+  return k === 'cast' ? L(`Hero ${ch ? ch.name : ''}`, `Герой ${ch ? ch.name : ''}`, `Tokoh ${ch ? ch.name : ''}`)
+    : k === 'panel' ? L(`Picture ${+v + 1}`, `Картинка ${+v + 1}`, `Gambar ${+v + 1}`) : L(`Scene ${+v + 1}`, `Сцена ${+v + 1}`, `Adegan ${+v + 1}`);
+}
+const gateList = (x) => Object.entries((x && x.data.blocked) || {});
+const gateBusy = (x) => gateList(x).some(([, b]) => b.busy);
+function gateCards(x) {
+  return gateList(x).map(([role, b]) => {
+    const running = (x.jobs || []).some((j) => j.role === role), fix = b.fix || {}, rw = fix.action === 'rewrite';
+    let foot;
+    if (running) foot = `<div class="small" style="margin-top:8px;font-weight:800">${esc(L('Trying another take…', 'Пробую ещё один дубль…', 'Mencoba versi lain…'))}</div>`;
+    else if (b.busy) foot = `<div class="gpip">${pipEl(34, false, 'think')}<span>${esc(L('Thinking how to redo it so it passes…', 'Думаю, как переделать, чтобы прошло…', 'Memikirkan cara memperbaikinya…'))}</span></div>`;
+    else foot = `<div class="gpip">${pipEl(34, false, '')}<span>${esc(fix.say || L('I will try again with another take.', 'Попробую ещё раз другим дублем.', 'Aku coba lagi dengan versi lain.'))}</span></div>
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px">
+        ${rw ? `<button class="btn" style="width:auto;min-height:44px;padding:0 16px;font-size:15px" data-act="gFix" data-v="${role}|fix">${esc(L('Redo it like this', 'Переделать так', 'Ulangi seperti ini'))}</button>` : ''}
+        <button class="${rw ? 'btn3' : 'btn'}" style="width:auto;min-height:44px;padding:0 16px;font-size:15px" data-act="gFix" data-v="${role}|again">${esc(L('Just try again', 'Просто ещё раз', 'Coba lagi saja'))}</button>
+        <button class="btn3" style="width:auto;min-height:44px;padding:0 16px;font-size:15px" data-act="gOwn" data-v="${role}">${esc(L('My own idea', 'Своё', 'Ideku sendiri'))}</button></div>`;
+    return `<div class="card gatecard"><div style="font-weight:900">🛡 ${esc(gateRole(x, role))}: ${esc(L('the safety check did not let it through', 'проверка безопасности не пропустила', 'pemeriksaan keamanan tidak meloloskan'))}</div>
+      <ul class="small" style="margin:6px 0 0;padding-left:18px">${gateWhy(b.why).map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
+      <div class="small" style="opacity:.75;margin-top:4px">${esc(L('Every picture and clip is checked before anyone sees it; the removed take was deleted unseen.', 'Каждую картинку и клип мы проверяем до показа; удалённый дубль никто не видел.', 'Setiap gambar dan klip diperiksa sebelum dilihat; versi yang dihapus tidak pernah ditampilkan.'))}</div>${foot}</div>`;
+  }).join('');
+}
+async function gateAct(act, v, x, after) {
+  if (act === 'gOwn') return whyRedo(v, x.id, after);
+  const [role, mode] = v.split('|');
+  toast(mode === 'fix' ? L('Redoing it…', 'Переделываю…', 'Memperbaiki…') : L('One more take…', 'Ещё дубль…', 'Satu versi lagi…'));
+  try { await api(`/api/comics/${x.id}/fix`, { role, mode }); } catch (e) { toast(e.message); }
+  after();
+}
+function whyRedo(role, cid, after) {
+  cid = cid || S.c.x.id;
   const kind = role.split(':')[0], box = document.createElement('div');
   box.className = 'why';
   box.innerHTML = `<div class="wb"><div class="wq">${pipEl(44, false, 'think')}<span>${esc(L('What is wrong with it? I will fix it.', 'Что не нравится? Я поправлю.', 'Apa yang kurang? Akan aku perbaiki.'))}</span></div>
@@ -1292,8 +1340,11 @@ function whyRedo(role) {
   const go2 = async (why) => {
     box.remove(); if (why === '#') return;
     toast(why ? L('Thinking how to fix it…', 'Думаю, как поправить…', 'Memikirkan perbaikan…') : L('One more take…', 'Ещё вариант…', 'Satu versi lagi…'));
-    try { const r = await api(`/api/comics/${S.c.x.id}/redo`, { role, why }); S.c.redoSay = r.say || ''; S.c.redoAt = Date.now(); } catch (x) { toast(x.message); }
-    await cLoad(S.c.x.id);
+    let r = {};
+    try { r = await api(`/api/comics/${cid}/redo`, { role, why }); } catch (x) { toast(x.message); }
+    if (after) return after(r);
+    S.c.redoSay = r.say || ''; S.c.redoAt = Date.now();
+    await cLoad(cid);
   };
   box.addEventListener('click', (e) => {
     if (e.target === box) return box.remove();
@@ -1750,7 +1801,8 @@ const cFilm = (x) => x && (x.data.kind === 'film' || x.data.kind === 'us');
 const cRoles = (x) => (x.jobs || []).map((j) => j.role);
 const cBusy = (x, pre) => cRoles(x).some((r) => r.startsWith(pre));
 const cJob = (x, role) => (x.jobs || []).find((j) => j.role === role);
-const cFail = (x, role) => (x.failed || []).find((f) => f.role === role) && !cJob(x, role);
+const cFail = (x, role) => ((x.failed || []).find((f) => f.role === role) || ((x.data.blocked || {})[role])) && !cJob(x, role);
+const cFailTxt = (x, role, def) => ((x.data.blocked || {})[role] ? L('stopped by the safety check — see above', 'не пропустила проверка — см. выше', 'ditahan pemeriksaan — lihat atas') : def);
 function cStep(x) {
   if (S.c.view) return S.c.view;
   const d = x.data, film = cFilm(x);
@@ -1853,11 +1905,11 @@ function vComic() {
   let side = cPipRow(cPip(x, step), mood) + cDots(step, film);
   if (step === 'heroes') side += `<div class="pad small" style="text-align:center;margin-top:6px">${esc(L('Style:', 'Стиль:', 'Gaya:'))} <button class="linkbtn" data-act="cStyleOpen">${esc(styleName)}</button></div>
     ${c.styleOpen ? `<div class="pad chips" style="justify-content:center;margin-top:6px">${CSTY().map(([k, n]) => `<button class="chip ${x.style === k ? 'on' : ''}" data-act="cStyle" data-v="${k}">${esc(n)}</button>`).join('')}</div>` : ''}`;
-  let main = `<div class="pad"><h1 style="margin:6px 0 0">${esc(d.title || cKindText(d.kind === 'us' ? 'us' : film ? 'film' : d.kind === 'tale' ? 'tale' : 'comic').t)}</h1>`;
+  let main = `<div class="pad"><h1 style="margin:6px 0 0">${esc(d.title || cKindText(d.kind === 'us' ? 'us' : film ? 'film' : d.kind === 'tale' ? 'tale' : 'comic').t)}</h1>${gateCards(x)}`;
   if (step === 'heroes') {
     main += `<div class="cg hg">${d.characters.map((ch) => { const j = cJob(x, 'cast:' + ch.id), ready = ch.portrait && !j;
       return `<div class="card row" style="gap:12px;margin-top:10px;align-items:center">
-        <div class="hpic">${ready ? `<img src="${thumbUrl(ch.portrait)}" alt="">` : `<span class="small">${esc(cFail(x, 'cast:' + ch.id) ? L('did not work', 'не вышло', 'gagal') : cWait(j, L('drawing…', 'рисую…', 'menggambar…')))}</span>`}</div>
+        <div class="hpic">${ready ? `<img src="${thumbUrl(ch.portrait)}" alt="">` : `<span class="small">${esc(cFail(x, 'cast:' + ch.id) ? cFailTxt(x, 'cast:' + ch.id, L('did not work', 'не вышло', 'gagal')) : cWait(j, L('drawing…', 'рисую…', 'menggambar…')))}</span>`}</div>
         <div style="flex:1;min-width:0"><div style="font-weight:900;font-size:18px">${esc(ch.name)}</div><div class="small">${esc(ch.role || '')}</div></div>
         <button class="btn3" style="min-height:44px;font-size:14px;${ready || cFail(x, 'cast:' + ch.id) ? '' : 'opacity:.4'}" data-act="${ready || cFail(x, 'cast:' + ch.id) ? 'cRecast' : 'cWaitMsg'}" data-v="${ch.id}">${esc(L('Redo', 'Переделать', 'Ulangi'))}</button></div>`; }).join('')}</div>`;
     const ok = d.characters.every((ch) => ch.portrait) && !cBusy(x, 'cast:');
@@ -1867,8 +1919,8 @@ function vComic() {
     const clips = step === 'clips';
     main += `<div class="cg">${d.panels.map((p, i) => { const role = (clips ? 'clip:' : 'panel:') + i, j = cJob(x, role), has = clips ? p.clip : p.image, failed = cFail(x, role);
       const media2 = clips ? (p.clip && !j ? `<video src="${fileUrl(p.clip)}" poster="${p.image ? fileUrl(p.image) : ''}" controls playsinline preload="none" style="width:100%;display:block;border-radius:12px;background:#000"></video>`
-          : `<div class="ppic" style="aspect-ratio:9/16;align-items:flex-end;padding-bottom:10px;${p.image ? `background:url('${thumbUrl(p.image)}') center/cover` : ''}"><span>${esc(failed ? L('did not work — try again', 'не вышло — ещё раз', 'gagal — coba lagi') : cWait(j, L('bringing to life…', 'оживляю…', 'menghidupkan…'), true))}</span></div>`)
-        : (p.image && !j ? `<img src="${fileUrl(p.image)}" alt="" style="width:100%;display:block;border-radius:12px">` : `<div class="ppic" style="aspect-ratio:${film ? '9/16' : '1/1'}"><span>${esc(failed ? L('did not work — try again', 'не вышло — ещё раз', 'gagal — coba lagi') : cWait(j, L('drawing…', 'рисую…', 'menggambar…')))}</span></div>`);
+          : `<div class="ppic" style="aspect-ratio:9/16;align-items:flex-end;padding-bottom:10px;${p.image ? `background:url('${thumbUrl(p.image)}') center/cover` : ''}"><span>${esc(failed ? cFailTxt(x, role, L('did not work — try again', 'не вышло — ещё раз', 'gagal — coba lagi')) : cWait(j, L('bringing to life…', 'оживляю…', 'menghidupkan…'), true))}</span></div>`)
+        : (p.image && !j ? `<img src="${fileUrl(p.image)}" alt="" style="width:100%;display:block;border-radius:12px">` : `<div class="ppic" style="aspect-ratio:${film ? '9/16' : '1/1'}"><span>${esc(failed ? cFailTxt(x, role, L('did not work — try again', 'не вышло — ещё раз', 'gagal — coba lagi')) : cWait(j, L('drawing…', 'рисую…', 'menggambar…')))}</span></div>`);
       return `<div class="card" style="margin-top:10px">${media2}${cLinesEdit(p, i)}
         <button class="btn3" style="width:100%;margin-top:8px;min-height:42px;font-size:14px;${(has && !j) || failed ? '' : 'display:none'}" data-act="${clips ? 'cReclip' : 'cRedraw'}" data-v="${i}">${esc(clips ? L('Shoot this scene again', 'Переснять сцену', 'Ambil ulang') : L('Draw this one again', 'Перерисовать', 'Gambar ulang'))}</button></div>`; }).join('')}</div>`;
     if (clips) {
@@ -1908,11 +1960,11 @@ async function cLoad(id) { try { S.c.x = await api('/api/comics/' + id); S.c.dir
 function cPoll() {
   clearTimeout(cPollT);
   if (S.screen !== 'comic' || !S.c.x) return;
-  if ((S.c.x.jobs || []).length) cGrace = 2; else if (cGrace > 0) cGrace--; else return;
+  if ((S.c.x.jobs || []).length || gateBusy(S.c.x)) cGrace = 2; else if (cGrace > 0) cGrace--; else return;
   cPollT = setTimeout(async () => {
     if (S.screen !== 'comic' || !S.c.x) return;
     if (S.c.dirty || S.c.editing) { cPoll(); return; }   // do not overwrite what the person is typing
-    try { const nx = await api('/api/comics/' + S.c.x.id); const sig = (o) => JSON.stringify([o.jobs.map((j) => [j.role, j.status, j.queue_pos, (j.progress || {}).stage]), o.data.characters.map((c2) => c2.portrait), o.data.panels.map((p) => [p.image, p.clip]), o.data.film, (o.failed || []).length]);
+    try { const nx = await api('/api/comics/' + S.c.x.id); const sig = (o) => JSON.stringify([o.jobs.map((j) => [j.role, j.status, j.queue_pos, (j.progress || {}).stage]), o.data.characters.map((c2) => c2.portrait), o.data.panels.map((p) => [p.image, p.clip]), o.data.film, (o.failed || []).length, o.data.blocked || {}]);
       const changed = sig(nx) !== sig(S.c.x); S.c.x = nx; if (changed) { render.keep = true; render(); } } catch (e) {}
     cPoll();
   }, 3000);
@@ -2546,6 +2598,11 @@ document.addEventListener('click', async (e) => {
   const a = el.dataset.act, d = el.dataset;
   if (/^ha[A-Z]/.test(a)) { haAct(a, d); return; }
   if (/^hs[A-Z]/.test(a)) { hsAct(a, d); return; }
+  if (a === 'gFix' || a === 'gOwn') {          // safety-check card: in the home chat (story) or on the cartoon screen
+    if (S.screen === 'comic' && S.c.x) gateAct(a, d.v, S.c.x, () => cLoad(S.c.x.id));
+    else if (S.hs && S.hs.x) gateAct(a, d.v, S.hs.x, () => hsResume());
+    return;
+  }
   if (/^al[A-Z]/.test(a)) { if (a === 'alClose' && el.classList.contains('sheet') && e.target.closest('[data-stop]')) return; alAct(a, d); return; }
   switch (a) {
     case 'lang': S.lang = d.v; LS.set('lang', S.lang); render.keep = true; render(); break;

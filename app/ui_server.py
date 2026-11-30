@@ -169,6 +169,7 @@ def _save(job):
     res = job.get("result") or {}
     rec = {k: v for k, v in job.items() if k not in ("result", "progress")}
     rec.update(outputs=[o.get("path") for o in res.get("outputs", [])], seed=res.get("seed"), gen_secs=res.get("secs"),
+               gate_why=job.get("gate_why"),
                removed=res.get("removed"), gate=[{k: g.get(k) for k in ("ok", "faces", "min_age", "error") if k in g}
                                                  for g in (res.get("gate") or [])])
     try:
@@ -198,7 +199,7 @@ def _restore():
             continue
         outs = [{"path": p, "type": "video" if p.lower().endswith((".mp4", ".webm", ".mov")) else "image"}
                 for p in (r.get("outputs") or []) if os.path.exists(os.path.join(OUT, p))]
-        job = {k: r.get(k) for k in ("id", "status", "input", "created", "started", "finished", "error", "note", "user")}
+        job = {k: r.get(k) for k in ("id", "status", "input", "created", "started", "finished", "error", "note", "user", "gate_why")}
         job["result"] = {"outputs": outs, "seed": r.get("seed")}
         if job["status"] in ("queued", "running"):
             job.update(status="error", error="interrupted by a server restart")
@@ -227,6 +228,10 @@ def worker():
             job.update(status="done", result=res)
             if not res.get("outputs"):
                 job["note"] = "result removed by the age filter" if res.get("removed") else "no result"
+                if res.get("removed"):
+                    import zc_client as zc
+                    bad = [g for g in (res.get("gate") or []) if isinstance(g, dict) and not g.get("ok")]
+                    job["gate_why"] = zc.explain(bad[-1] if bad else {})
         except ValueError as e:
             job.update(status="error", error=str(e))
         except Exception as e:
@@ -264,11 +269,60 @@ def _comic_after(job):
             if o.get("type") == want and (want == "image" or o["path"].lower().endswith(".mp4")):
                 ST.add_comic_file(o["path"], m["id"], m["role"])
     c = ST.comic(m["id"])
-    if c and c["data"].get("auto"):
+    if not c:
+        return
+    _comic_blocked(c, m["role"], job)
+    c = ST.comic(m["id"])
+    if c["data"].get("auto"):
         _comic_auto_step(c, m["role"], job)
 
 
 AUTO_TRIES = 2
+
+
+def _comic_blocked(c, role, job):
+    """remember why the safety check removed a hero / picture / clip, so the page can say it in words;
+    when no more automatic takes will follow, Pip prepares a rewrite that should pass (shown as a suggestion)"""
+    d = c["data"]
+    bl = d.setdefault("blocked", {})
+    if job.get("gate_why"):
+        retry = d.get("auto") and job["status"] != "cancelled" and d.get("auto_tries", {}).get(role, 0) + 1 < AUTO_TRIES
+        bl[role] = {"why": job["gate_why"], "at": time.time(), "fix": None, "busy": not retry, "retrying": bool(retry)}
+        ST.save_comic(c["id"], d)
+        if not retry:
+            threading.Thread(target=_comic_fix_plan, args=(c["id"], role), daemon=True).start()
+    elif role in bl and job["status"] == "done" and (job.get("result") or {}).get("outputs"):
+        bl.pop(role)
+        ST.save_comic(c["id"], d)
+
+
+def _comic_fix_plan(cid, role):
+    import zc_client as zc
+    r = {"action": "reseed", "say": ""}
+    try:
+        c = ST.comic(cid)
+        d = _comic_out(c)["data"]
+        why = d["blocked"][role]["why"]
+        kind, _, key = role.partition(":")
+        imgs = []
+        if kind == "cast":
+            ch = next(x for x in d["characters"] if x["id"] == key)
+            if ch.get("photo"):
+                imgs.append(("The real person's photo:", _jpeg_b64(ch["photo"])))
+        else:
+            p = d["panels"][int(key)]
+            if kind == "clip" and p["image"]:
+                imgs.append(("The picture the clip starts from (it passed the check):", _jpeg_b64(p["image"])))
+            for ch in d["characters"]:
+                if ch["id"] in (p.get("chars") or []) and ch.get("portrait"):
+                    imgs.append((f"Hero {ch['name']}:", _jpeg_b64(ch["portrait"], 384)))
+        r = CM.fix_plan(d, role, zc.explain_text(why), d.get("ui_lang") or d.get("lang") or "en", imgs)
+    except Exception as e:
+        print("[comic] fix plan failed:", repr(e)[:200], flush=True)
+    raw = ST.comic(cid)["data"]
+    if role in raw.get("blocked", {}):
+        raw["blocked"][role].update(fix=r, busy=False)
+        ST.save_comic(cid, raw)
 
 
 def _comic_auto_step(c, role, job=None):
@@ -975,6 +1029,7 @@ async def comic_create(request: Request):
         raise HTTPException(502, f"could not write the story: {str(e)[:200]}")
     d["idea"] = idea[:3000]
     d["lang"] = b.get("lang") or "en"
+    d["ui_lang"] = b.get("ui_lang") or d["lang"]
     _comic_check_text(request, d)
     cid = ST.add_comic(u["id"], style or d.get("style") or "toon2d", d)
     c = ST.comic(cid)
@@ -1138,10 +1193,13 @@ async def comic_redo(cid: str, request: Request):
                     imgs.append(("The real person's photo:", _jpeg_b64(ch["photo"])))
             elif d["panels"][i]["image"]:
                 imgs.append(("The current picture:" if kind == "panel" else "The picture the clip starts from:", _jpeg_b64(d["panels"][i]["image"])))
-            r = await asyncio.to_thread(CM.redo_plan, d, role, why, d.get("lang") or "en", imgs)
+            r = await asyncio.to_thread(CM.redo_plan, d, role, why, d.get("ui_lang") or d.get("lang") or "en", imgs)
         except Exception as e:
             print("[comic] redo plan failed:", repr(e)[:200], flush=True)
     raw = c["data"]
+    if raw.get("blocked", {}).pop(role, None) is not None and raw.get("auto_done"):
+        raw["auto"] = True                     # Pip made the film: join it again after this take
+        raw.setdefault("auto_tries", {}).pop(role, None)
     if r["action"] == "rewrite":
         if kind == "cast" and r.get("look"):
             next(x for x in raw["characters"] if x["id"] == key)["look"] = r["look"]
@@ -1150,7 +1208,7 @@ async def comic_redo(cid: str, request: Request):
         if kind == "clip" and r.get("motion"):
             raw["panels"][i]["motion"] = r["motion"]
         _comic_check_text(request, raw)
-        ST.save_comic(cid, raw)
+    ST.save_comic(cid, raw)
     ST.event("comic_redo", u["id"], {"id": cid, "role": role, "why": bool(why), "action": r["action"]})
     c = ST.comic(cid)
     d = _comic_out(c)["data"]
@@ -1164,6 +1222,48 @@ async def comic_redo(cid: str, request: Request):
         ST.drop_comic_role(cid, "film")
         jobs = [enqueue(dict(CM.clip_input(c["style"], d, i, d.get("lang") or "en"), _comic={"id": cid, "role": role}), u["id"])]
     return {"say": r["say"], "action": r["action"], "jobs": jobs}
+
+
+@app.post("/api/comics/{cid}/fix")
+async def comic_fix(cid: str, request: Request):
+    """after the safety check removed a result: {"role", "mode": "fix" (take Pip's rewrite) | "again" (same text, new seed)}.
+    If Pip was making the whole film, he carries on to the end afterwards."""
+    c = _comic_or_404(request, cid)
+    b = await request.json()
+    role, mode = str(b.get("role") or ""), str(b.get("mode") or "fix")
+    raw = c["data"]
+    bl = raw.get("blocked", {}).get(role)
+    if not bl:
+        raise HTTPException(404, "nothing to fix here")
+    u = me(request)
+    _limit_ok(u, 1)
+    kind, _, key = role.partition(":")
+    fix = bl.get("fix") or {}
+    if mode == "fix" and fix.get("action") == "rewrite":
+        if kind == "cast" and fix.get("look"):
+            next(x for x in raw["characters"] if x["id"] == key)["look"] = fix["look"]
+        if kind == "panel" and fix.get("scene"):
+            raw["panels"][int(key)]["scene"] = fix["scene"]
+        if kind == "clip" and fix.get("motion"):
+            raw["panels"][int(key)]["motion"] = fix["motion"]
+        _comic_check_text(request, raw)
+    raw["blocked"].pop(role)
+    raw.setdefault("auto_tries", {}).pop(role, None)
+    if raw.get("auto_done") or raw.get("auto"):
+        raw["auto"] = True                     # finish the film after this take
+    ST.save_comic(cid, raw)
+    ST.event("comic_fix", u["id"], {"id": cid, "role": role, "mode": mode})
+    c = ST.comic(cid)
+    d = _comic_out(c)["data"]
+    for r in ["film"] + [f"sub:{k}" for k in d.get("subs", {})]:
+        ST.drop_comic_role(cid, r)                # the film (and its subtitles) is joined again with the new take
+    if kind == "cast":
+        jobs = _cast(cid, c, [x for x in d["characters"] if x["id"] == key], u)
+    elif kind == "panel":
+        jobs = [enqueue(dict(CM.panel_input(c["style"], d, int(key)), _comic={"id": cid, "role": role}), u["id"])]
+    else:
+        jobs = [enqueue(dict(CM.clip_input(c["style"], d, int(key), d.get("lang") or "en"), _comic={"id": cid, "role": role}), u["id"])]
+    return {"jobs": jobs, "comic": _comic_out(ST.comic(cid))}
 
 
 SUBS_LOCK = threading.Lock()
