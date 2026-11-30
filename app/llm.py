@@ -33,8 +33,13 @@ def ask(system, user, max_tokens=3000, timeout=90):
 
 
 def ask_json(system, user, **kw):
-    t = ask(system, user, **kw)
-    m = re.search(r"\{.*\}", t, re.S)
-    if not m:
-        raise RuntimeError("the story writer did not return a plan")
-    return json.loads(m.group(0))
+    """the first JSON object in the answer (text or a second object after it is ignored); one more try if there is none"""
+    for attempt in range(2):
+        t = ask(system, user, **kw)
+        i = t.find("{")
+        while i >= 0:
+            try:
+                return json.JSONDecoder().raw_decode(t[i:])[0]
+            except ValueError:
+                i = t.find("{", i + 1)
+    raise RuntimeError("the story writer did not return a plan")

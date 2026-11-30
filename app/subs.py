@@ -162,7 +162,11 @@ def subs_from_heard(chunks, lines, lang):
     system = FROM_HEARD.replace("LANG", LANGS.get(lang, lang)).replace('{"subs": ["...", ...]}', '{"subs": {"1": "...", "2": "...", ...}} — one entry for every number in "heard"')
     out = {}
     for _ in range(3):
-        d = llm.ask_json(system, json.dumps(ask, ensure_ascii=False), max_tokens=4000)
+        try:
+            d = llm.ask_json(system, json.dumps(ask, ensure_ascii=False), max_tokens=4000)
+        except Exception as e:
+            print("[subs] translation attempt failed:", repr(e)[:200], flush=True)
+            continue
         got = d.get("subs") or {}
         if isinstance(got, list):
             got = {str(i + 1): v for i, v in enumerate(got)}
