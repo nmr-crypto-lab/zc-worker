@@ -51,7 +51,7 @@ def heard_words(media, lang):
         audio = np.fromfile(raw, dtype=np.float32)
     m = WhisperModel("large-v3-turbo", device="cuda", compute_type="float16")
     segs, _ = m.transcribe(audio, language=lang, word_timestamps=True, beam_size=5)
-    words = [(_norm(w.word), w.start, w.end) for s in segs for w in (s.words or []) if _norm(w.word)]
+    words = [{"w": _norm(w.word), "raw": w.word.strip(), "start": w.start, "end": w.end} for s in segs for w in (s.words or []) if _norm(w.word)]
     del m
     return words
 
@@ -60,7 +60,7 @@ def timing(lines, words, windows):
     """each line: start/end from the heard words that match its own words; lines the ear missed share the free time of their scene"""
     import difflib
     exp = [(_norm(t), k) for k, u in enumerate(lines) for t in u["text"].split() if _norm(t)]
-    sm = difflib.SequenceMatcher(a=[e[0] for e in exp], b=[w[0] for w in words], autojunk=False)
+    sm = difflib.SequenceMatcher(a=[e[0] for e in exp], b=[w["w"] for w in words], autojunk=False)
     hit = {}
     for a, b, n in sm.get_matching_blocks():
         for j in range(n):
@@ -68,7 +68,7 @@ def timing(lines, words, windows):
     for k, u in enumerate(lines):
         got = hit.get(k)
         if got:
-            u["start"], u["end"] = got[0][1], got[-1][2]
+            u["start"], u["end"] = got[0]["start"], got[-1]["end"]
     for i, (a, b) in enumerate(windows):
         scene = [u for u in lines if u["panel"] == i]
         miss = [u for u in scene if "start" not in u]
@@ -83,6 +83,37 @@ def timing(lines, words, windows):
         u["end"] = max(u["end"] + 0.4, u["start"] + 1.2)
         u["end"] = min(u["end"], nxt - 0.05)
     return lines
+
+
+def chunks_of(words, gap=0.45, longest=4.5):
+    """what was actually said, cut into subtitle-sized pieces at pauses (or when a piece gets too long)"""
+    out, cur = [], []
+    for w in words:
+        if cur and (w["start"] - cur[-1]["end"] > gap or w["end"] - cur[0]["start"] > longest):
+            out.append(cur); cur = []
+        cur.append(w)
+    if cur:
+        out.append(cur)
+    return [{"start": c[0]["start"], "end": c[-1]["end"], "heard": " ".join(x["raw"] for x in c)} for c in out]
+
+
+FROM_HEARD = """You make subtitles in LANG for a short family cartoon. You get (1) the screenplay — the lines as written, in order,
+and (2) what was actually heard in the film, cut into pieces with times (speech recognition, may have small mistakes; the voices
+sometimes say a little more or less than the screenplay). Write one subtitle for EVERY heard piece, in the same order and count:
+when a piece is (part of) a screenplay line, use the screenplay's wording for that part (fixing recognition mistakes);
+when something was said that is not in the screenplay, translate what was heard. Natural, short, easy to read.
+Return ONLY JSON: {"subs": ["...", ...]}"""
+
+
+def subs_from_heard(chunks, lines, lang):
+    d = llm.ask_json(FROM_HEARD.replace("LANG", LANGS.get(lang, lang)),
+                     json.dumps({"screenplay": [{"who": u["who"], "text": u["text"]} for u in lines],
+                                 "heard": [{"from": round(c["start"], 2), "to": round(c["end"], 2), "text": c["heard"]} for c in chunks]},
+                                ensure_ascii=False), max_tokens=3000)
+    out = d.get("subs") or []
+    if len(out) != len(chunks):
+        raise RuntimeError(f"got {len(out)} subtitles for {len(chunks)} heard pieces")
+    return [str(x).strip() for x in out]
 
 
 TRANSLATE = """Translate the lines of a short family cartoon into LANG for subtitles. Keep the meaning, the jokes and the warmth,
@@ -150,11 +181,21 @@ def make(cid, lang, log=print):
     for dur in durs:
         windows.append((t0, t0 + dur * scale)); t0 += dur * scale
     lines = lines_of(d)
-    log("listening for when each line is said")
-    timing(lines, heard_words(src, src_lang), windows)
-    subs = translate(lines, lang) if lang != src_lang else [u["text"] for u in lines]
-    for u, t in zip(lines, subs):
-        u["sub"] = t
+    log("listening to what is said")
+    words = heard_words(src, src_lang)
+    if words:                                       # subtitles follow what is actually heard; the screenplay fixes the wording
+        heard = chunks_of(words)
+        for c, t in zip(heard, subs_from_heard(heard, lines, lang)):
+            c["sub"], c["who"] = t, "line"
+        for k, c in enumerate(heard):               # a little longer on screen to read, never into the next one
+            nxt = heard[k + 1]["start"] if k + 1 < len(heard) else c["end"] + 2
+            c["end"] = min(max(c["end"] + 0.35, c["start"] + 1.1), nxt - 0.05)
+        lines = heard
+    else:                                           # nothing heard (music only?): the screenplay spread over the scenes
+        timing(lines, [], windows)
+        subs = translate(lines, lang) if lang != src_lang else [u["text"] for u in lines]
+        for u, t in zip(lines, subs):
+            u["sub"] = t
     key = f"video/film/{cid}_sub_{lang}.mp4"
     with tempfile.TemporaryDirectory() as td:
         f = os.path.join(td, "s.ass")
