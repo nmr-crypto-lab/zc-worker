@@ -81,7 +81,9 @@ def whisper_words(path, lang="ru"):
     """every spoken word with its time (faster-whisper on the voice track)"""
     from faster_whisper import WhisperModel
     m = WhisperModel("large-v3-turbo", device="cuda", compute_type="float16")
-    segs, _ = m.transcribe(path, language=lang, word_timestamps=True, vad_filter=False, beam_size=5)
+    import librosa
+    audio, _ = librosa.load(path, sr=16000, mono=True)          # an array, not a file: the system PyAV is too old for it
+    segs, _ = m.transcribe(audio, language=lang, word_timestamps=True, vad_filter=False, beam_size=5)
     words = [(_norm(w.word), w.start, w.end) for s in segs for w in (s.words or []) if _norm(w.word)]
     del m
     return words
