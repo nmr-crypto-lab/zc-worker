@@ -132,19 +132,29 @@ def timing(lines, words, windows):
     return lines
 
 
-def chunks_of(words, gap=0.6, longest=5.0):
-    """what was actually said, cut into subtitle-sized pieces: at the end of a sentence, at a long pause, or when too long"""
+def chunks_of(words, gap=0.6, soft=4.0, hard=7.0):
+    """what was actually said, cut into subtitle-sized pieces: at the end of a sentence or a long pause; a long sentence
+    at a comma or pause after `soft` seconds, never mid-phrase before `hard`; a dangling word or two joins the piece before"""
     out, cur = [], []
     for w in words:
         if cur:
             pause = w["start"] - cur[-1]["end"]
-            ended = cur[-1]["raw"].rstrip()[-1:] in ".!?…"
-            if pause > gap or (ended and (pause > 0.1 or cur[-1]["end"] - cur[0]["start"] > 1.2)) or w["end"] - cur[0]["start"] > longest:
+            last = cur[-1]["raw"].rstrip()[-1:]
+            span = w["end"] - cur[0]["start"]
+            if (pause > gap or (last in ".!?…" and (pause > 0.1 or cur[-1]["end"] - cur[0]["start"] > 1.2))
+                    or (span > soft and (last in ",;:—–" or pause > 0.25)) or span > hard):
                 out.append(cur); cur = []
         cur.append(w)
     if cur:
         out.append(cur)
-    return [{"start": c[0]["start"], "end": c[-1]["end"], "heard": " ".join(x["raw"] for x in c)} for c in out]
+    merged = []
+    for c in out:                                   # "…only watched them | go." -> one piece
+        if merged and (len(c) <= 2 or c[-1]["end"] - c[0]["start"] < 0.9) \
+                and merged[-1][-1]["raw"].rstrip()[-1:] not in ".!?…" and c[-1]["end"] - merged[-1][0]["start"] <= hard + 1:
+            merged[-1] += c
+        else:
+            merged.append(c)
+    return [{"start": c[0]["start"], "end": c[-1]["end"], "heard": " ".join(x["raw"] for x in c)} for c in merged]
 
 
 FROM_HEARD = """You make subtitles in LANG for a short family cartoon. You get (1) the screenplay — the lines as written, in order,
