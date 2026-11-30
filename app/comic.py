@@ -266,3 +266,37 @@ def compose(d, root, out):
         y += pw + rh + gap
     os.makedirs(os.path.dirname(out), exist_ok=True)
     im.save(out, "PNG", optimize=True)
+
+
+# ------------------------------------------------------------------ "redo" with a reason: Pip asks what is wrong, Claude decides
+REDO = """You help redo one picture or clip of a short cartoon. You get what was asked for (the text that went to the model),
+the current result as an image (and, for a hero drawn from a real person, their photo), and what the user does not like.
+Decide: if the text was fine and it is just bad luck (a random glitch, odd hands, a weird face) -> "reseed" (same text, new seed);
+if the text itself made the problem or can fix it -> "rewrite" and give the new text. Return ONLY JSON:
+{"action": "reseed|rewrite", "look": "new hero look (only for a hero; English, one line: clothes and striking details, keep what was good)",
+ "scene": "new scene (only for a picture; English, one concrete shot, mention characters by name)",
+ "motion": "new motion (only for a clip; English, one sentence)",
+ "say": "one short friendly line to the user in LANG about what you will change (or that you just try again), under 90 characters"}
+Rules: change only what the user complained about; keep names, the story and everything else; family-friendly; never add text or letters to pictures.
+For a hero from a real person who "does not look like them": describe the visible features from their photo in "look" (hair, glasses, beard, face shape, age)."""
+
+
+def redo_plan(d, role, why, lang, images):
+    """role: cast:<id> | panel:<i> | clip:<i>; images: [(label, base64 jpeg)] -> {"action", "look"/"scene"/"motion", "say"}"""
+    kind, key = role.split(":", 1)
+    if kind == "cast":
+        ch = next(c for c in d["characters"] if c["id"] == key)
+        asked = f"HERO {ch['name']} ({ch.get('role', '')}). Look: {ch['look']}"
+    else:
+        p = d["panels"][int(key)]
+        asked = f"{'PICTURE' if kind == 'panel' else 'CLIP'} {int(key) + 1}. Scene: {p['scene']}" + (f" Motion: {p.get('motion', '')}" if kind == "clip" else "")
+    content = []
+    for label, b64 in images:
+        content += [{"type": "text", "text": label}, {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": b64}}]
+    content.append({"type": "text", "text": f"{asked}\n\nWhat the user does not like: {why.strip()[:400]}"})
+    r = llm.ask_json(REDO.replace("LANG", LANGS.get(lang, "English")), content, max_tokens=600)
+    out = {"action": "rewrite" if r.get("action") == "rewrite" else "reseed", "say": _s(r.get("say"), 140)}
+    for k in ("look", "scene", "motion"):
+        if _s(r.get(k), 400):
+            out[k] = _s(r.get(k), 400)
+    return out

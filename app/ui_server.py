@@ -1093,6 +1093,76 @@ async def comic_animate(cid: str, request: Request):
                      for i in idx]}
 
 
+def _jpeg_b64(key, side=640):
+    import io
+    from PIL import Image, ImageOps
+    im = ImageOps.exif_transpose(Image.open(_media(key))).convert("RGB")
+    im.thumbnail((side, side))
+    b = io.BytesIO()
+    im.save(b, "JPEG", quality=82)
+    return base64.b64encode(b.getvalue()).decode()
+
+
+@app.post("/api/comics/{cid}/redo")
+async def comic_redo(cid: str, request: Request):
+    """"redo" with a reason (Pip asked what is wrong): Claude looks at the result and the complaint and either fixes the text
+    (hero look / scene / motion) or just tries again with another seed. Body: {"role": "cast:c1|panel:2|clip:2", "why": "..."}"""
+    c = _comic_or_404(request, cid)
+    b = await request.json()
+    role, why = str(b.get("role") or ""), str(b.get("why") or "").strip()
+    d = _comic_out(c)["data"]
+    kind, _, key = role.partition(":")
+    if kind == "cast":
+        ch = next((x for x in d["characters"] if x["id"] == key), None)
+        if not ch:
+            raise HTTPException(404, "no such hero")
+    elif kind in ("panel", "clip") and key.isdigit() and int(key) < len(d["panels"]):
+        i = int(key)
+        if kind == "clip" and not d["panels"][i]["image"]:
+            raise HTTPException(400, "draw the picture first")
+    else:
+        raise HTTPException(400, "bad role")
+    u = me(request)
+    _limit_ok(u, 1)
+    r = {"action": "reseed", "say": ""}
+    if why:
+        imgs = []
+        try:
+            if kind == "cast":
+                if ch.get("portrait"):
+                    imgs.append(("The current picture of this hero:", _jpeg_b64(ch["portrait"])))
+                if ch.get("photo"):
+                    imgs.append(("The real person's photo:", _jpeg_b64(ch["photo"])))
+            elif d["panels"][i]["image"]:
+                imgs.append(("The current picture:" if kind == "panel" else "The picture the clip starts from:", _jpeg_b64(d["panels"][i]["image"])))
+            r = await asyncio.to_thread(CM.redo_plan, d, role, why, d.get("lang") or "en", imgs)
+        except Exception as e:
+            print("[comic] redo plan failed:", repr(e)[:200], flush=True)
+    raw = c["data"]
+    if r["action"] == "rewrite":
+        if kind == "cast" and r.get("look"):
+            next(x for x in raw["characters"] if x["id"] == key)["look"] = r["look"]
+        if kind == "panel" and r.get("scene"):
+            raw["panels"][i]["scene"] = r["scene"]
+        if kind == "clip" and r.get("motion"):
+            raw["panels"][i]["motion"] = r["motion"]
+        _comic_check_text(request, raw)
+        ST.save_comic(cid, raw)
+    ST.event("comic_redo", u["id"], {"id": cid, "role": role, "why": bool(why), "action": r["action"]})
+    c = ST.comic(cid)
+    d = _comic_out(c)["data"]
+    if kind == "cast":
+        jobs = _cast(cid, c, [x for x in d["characters"] if x["id"] == key], u)
+    elif kind == "panel":
+        ST.drop_comic_role(cid, f"clip:{i}")
+        ST.drop_comic_role(cid, "film")
+        jobs = [enqueue(dict(CM.panel_input(c["style"], d, i), _comic={"id": cid, "role": role}), u["id"])]
+    else:
+        ST.drop_comic_role(cid, "film")
+        jobs = [enqueue(dict(CM.clip_input(c["style"], d, i, d.get("lang") or "en"), _comic={"id": cid, "role": role}), u["id"])]
+    return {"say": r["say"], "action": r["action"], "jobs": jobs}
+
+
 @app.post("/api/comics/{cid}/auto")
 async def comic_auto(cid: str, request: Request):
     """"make it" from Pip's chat: the server draws the heroes, the pictures, voices the scenes and joins the film by itself"""
