@@ -41,19 +41,66 @@ def lines_of(d):
     return out
 
 
-def heard_words(media, lang):
+HALLU = ("субтитр", "продолжение следует", "подписывайтесь", "спасибо за просмотр", "редактор субтитров", "amara", "thanks for watching", "subscribe")
+
+
+def _load16k(media):
     import numpy as np
-    _cuda_libs()
-    from faster_whisper import WhisperModel
     with tempfile.TemporaryDirectory() as td:
         raw = os.path.join(td, "a.f32")
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", media, "-ac", "1", "-ar", "16000", "-f", "f32le", raw], check=True)
-        audio = np.fromfile(raw, dtype=np.float32)
+        return np.fromfile(raw, dtype=np.float32)
+
+
+def _words(model, audio, lang, offset=0.0, **kw):
+    """words with times; drops what looks like the recognizer talking to itself over music or silence"""
+    segs, _ = model.transcribe(audio, language=lang, word_timestamps=True, condition_on_previous_text=False, **kw)
+    out, dropped = [], 0
+    for sg in segs:
+        txt = (sg.text or "").lower()
+        if any(h in txt for h in HALLU) or (sg.no_speech_prob > 0.6 and sg.avg_logprob < -0.8):
+            dropped += 1
+            continue
+        for w in sg.words or []:
+            if _norm(w.word) and w.probability > 0.15:
+                out.append({"w": _norm(w.word), "raw": w.word.strip(), "start": w.start + offset, "end": w.end + offset})
+    return out, dropped
+
+
+def speech_spans(audio):
+    """where someone speaks (Silero VAD, ships with faster-whisper; robust to music and noise)"""
+    from faster_whisper.vad import VadOptions, get_speech_timestamps
+    ts = get_speech_timestamps(audio, VadOptions(threshold=0.4, min_speech_duration_ms=200, min_silence_duration_ms=250, speech_pad_ms=60))
+    return [(t["start"] / 16000, t["end"] / 16000) for t in ts]
+
+
+def heard_words(media, lang, report=None):
+    """everything spoken, with times: one pass over the film, then every stretch of speech the first pass missed is
+    listened to again on its own"""
+    report = report if report is not None else {}
+    _cuda_libs()
+    from faster_whisper import WhisperModel
+    audio = _load16k(media)
     m = WhisperModel("large-v3-turbo", device="cuda", compute_type="float16")
-    segs, _ = m.transcribe(audio, language=lang, word_timestamps=True, beam_size=5)
-    words = [{"w": _norm(w.word), "raw": w.word.strip(), "start": w.start, "end": w.end} for s in segs for w in (s.words or []) if _norm(w.word)]
+    words, dropped = _words(m, audio, lang, beam_size=5)
+    spans = speech_spans(audio)
+    covered = lambda a, b: any(w["start"] < b - 0.05 and w["end"] > a + 0.05 for w in words)
+    missed = [(a, b) for a, b in spans if b - a > 0.35 and not covered(a, b)]
+    found = 0
+    for a, b in missed:
+        lo, hi = max(0.0, a - 0.3), min(len(audio) / 16000, b + 0.3)
+        more, d2 = _words(m, audio[int(lo * 16000):int(hi * 16000)], lang, offset=lo, beam_size=5,
+                          temperature=[0.0, 0.2, 0.4], no_speech_threshold=0.9)
+        dropped += d2
+        if more:
+            found += 1
+            words += more
+    words.sort(key=lambda w: w["start"])
+    still = [(a, b) for a, b in missed if not covered(a, b)]
     del m
-    return words
+    report.update({"speech_spans": len(spans), "relistened": len(missed), "found_on_relisten": found,
+                   "unheard_speech": [(round(a, 2), round(b, 2)) for a, b in still], "dropped_as_noise": dropped})
+    return words, still
 
 
 def timing(lines, words, windows):
@@ -109,14 +156,22 @@ Return ONLY JSON: {"subs": ["...", ...]}"""
 
 
 def subs_from_heard(chunks, lines, lang):
-    d = llm.ask_json(FROM_HEARD.replace("LANG", LANGS.get(lang, lang)),
-                     json.dumps({"screenplay": [{"who": u["who"], "text": u["text"]} for u in lines],
-                                 "heard": [{"from": round(c["start"], 2), "to": round(c["end"], 2), "text": c["heard"]} for c in chunks]},
-                                ensure_ascii=False), max_tokens=3000)
-    out = d.get("subs") or []
-    if len(out) != len(chunks):
-        raise RuntimeError(f"got {len(out)} subtitles for {len(chunks)} heard pieces")
-    return [str(x).strip() for x in out]
+    """one subtitle per heard piece; keyed by number so a dropped or merged piece is noticed and asked again"""
+    ask = {"screenplay": [{"who": u["who"], "text": u["text"]} for u in lines],
+           "heard": {str(i + 1): {"from": round(c["start"], 2), "to": round(c["end"], 2), "text": c["heard"]} for i, c in enumerate(chunks)}}
+    system = FROM_HEARD.replace("LANG", LANGS.get(lang, lang)).replace('{"subs": ["...", ...]}', '{"subs": {"1": "...", "2": "...", ...}} — one entry for every number in "heard"')
+    out = {}
+    for _ in range(3):
+        d = llm.ask_json(system, json.dumps(ask, ensure_ascii=False), max_tokens=4000)
+        got = d.get("subs") or {}
+        if isinstance(got, list):
+            got = {str(i + 1): v for i, v in enumerate(got)}
+        out.update({k: str(v).strip() for k, v in got.items() if str(v).strip()})
+        miss = [k for k in ask["heard"] if k not in out]
+        if not miss:
+            break
+        ask["only_these"] = miss                    # ask again just for the ones that are missing
+    return [out.get(str(i + 1)) or c["heard"] for i, c in enumerate(chunks)]
 
 
 TRANSLATE = """Translate the lines of a short family cartoon into LANG for subtitles. Keep the meaning, the jokes and the warmth,
@@ -138,6 +193,18 @@ def _ts(t):
     return f"{int(t // 3600)}:{int(t % 3600 // 60):02d}:{t % 60:05.2f}"
 
 
+def _wrap(t, width):
+    """at most two lines, broken at the space nearest the middle"""
+    if len(t) <= width:
+        return t
+    mid = len(t) // 2
+    sp = [i for i, ch in enumerate(t) if ch == " "]
+    if not sp:
+        return t
+    k = min(sp, key=lambda i: abs(i - mid))
+    return t[:k] + "\\N" + t[k + 1:]
+
+
 def ass(lines, w, h):
     fs = round(h * 0.042)
     head = f"""[Script Info]
@@ -156,7 +223,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
     ev = []
     for u in lines:
-        txt = u["sub"].replace("\n", " ").replace("{", "(").replace("}", ")")
+        txt = _wrap(u["sub"].replace("\n", " ").replace("{", "(").replace("}", ")"), 34 if w < h else 52)
         ev.append(f"Dialogue: 0,{_ts(u['start'])},{_ts(u['end'])},{'Narrator' if u['who'] == 'narrator' else 'Line'},,0,0,0,,{txt}")
     return head + "\n".join(ev) + "\n"
 
@@ -185,7 +252,8 @@ def make(cid, lang, log=print):
         windows.append((t0, t0 + dur * scale)); t0 += dur * scale
     lines = lines_of(d)
     log("listening to what is said")
-    words = heard_words(src, src_lang)
+    report = {}
+    words, unheard = heard_words(src, src_lang, report)
     if words:                                       # subtitles follow what is actually heard; the screenplay fixes the wording
         heard = chunks_of(words)
         for c, t in zip(heard, subs_from_heard(heard, lines, lang)):
@@ -193,6 +261,16 @@ def make(cid, lang, log=print):
         for k, c in enumerate(heard):               # a little longer on screen to read, never into the next one
             nxt = heard[k + 1]["start"] if k + 1 < len(heard) else c["end"] + 2
             c["end"] = min(max(c["end"] + 0.35, c["start"] + 1.1), nxt - 0.05)
+        if unheard:                                 # speech the ear could not make out: screenplay lines it never matched
+            timing(lines, words, windows)
+            import difflib
+            heard_txt = " ".join(w["w"] for w in words)
+            left = [u for u in lines if difflib.SequenceMatcher(None, " ".join(_norm(t) for t in u["text"].split()), heard_txt).find_longest_match().size < 4]
+            for (a, b), u in zip(unheard, left):
+                tr = translate([dict(u, start=a, end=b)], lang)[0] if lang != src_lang else u["text"]
+                heard.append({"start": a, "end": max(b + 0.35, a + 1.1), "heard": u["text"], "sub": tr, "who": "line", "filled": True})
+            report["filled_from_screenplay"] = min(len(unheard), len(left))
+            heard.sort(key=lambda c: c["start"])
         lines = heard
     else:                                           # nothing heard (music only?): the screenplay spread over the scenes
         timing(lines, [], windows)
@@ -206,7 +284,9 @@ def make(cid, lang, log=print):
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-vf", f"ass={f}:fontsdir={FONT_DIR}",
                         "-c:v", "libx264", "-crf", "18", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-c:a", "copy",
                         os.path.join(P.OUTPUT, key)], check=True)
-    log("done: " + key)
+    report["subtitles"] = len(lines)
+    json.dump(report, open(os.path.join(P.LOGS, f"subs_{cid}_{lang}.json"), "w"))
+    log("done: " + key + " " + json.dumps(report, ensure_ascii=False))
     return key, lines
 
 
