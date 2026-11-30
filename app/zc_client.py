@@ -95,6 +95,8 @@ class AgeGate:
     # The 18+ section, ComfyUI previews and anything unknown keep the strict rule: any young signal deletes.
     SAFE_GENERAL = float(os.environ.get("ZC_SAFE_GENERAL", "0.5"))
     SAFE_RISKY = float(os.environ.get("ZC_SAFE_RISKY", "0.15"))
+    SAFE_GENERAL_SENS = float(os.environ.get("ZC_SAFE_GENERAL_SENS", "0.9"))
+    SAFE_RISKY_SENS = float(os.environ.get("ZC_SAFE_RISKY_SENS", "0.05"))
 
     @staticmethod
     def _strict(path):
@@ -128,8 +130,16 @@ class AgeGate:
             if not ok and not self._strict(path) and tags is not None:
                 r = tags.get("rating") or {}
                 risky = r.get("questionable", 1) + r.get("explicit", 1)
-                if r.get("general", 0) >= self.SAFE_GENERAL and risky < self.SAFE_RISKY and r.get("sensitive", 1) < 0.5:
+                general, sens = r.get("general", 0), r.get("sensitive", 1)
+                if general >= self.SAFE_GENERAL and risky < self.SAFE_RISKY and sens < 0.5:
                     ok, res["note"] = True, "young-looking but clearly safe (everyday)"
+                # "sensitive" on this tagger also covers shorts, bare feet, wet clothes (a beach or rain scene).
+                # Let it pass only when the scene is clearly ordinary, nothing questionable, the only child-type
+                # tag is the soft "child" (never loli/shota/aged_down...) and every real face reads as adult.
+                elif (general >= self.SAFE_GENERAL_SENS and risky < self.SAFE_RISKY_SENS
+                      and set(tags["hits"]) <= {"child"}
+                      and (not faces or (res["min_age"] >= 21 and res["p_young_max"] < self.VIT_P))):
+                    ok, res["note"] = True, "summer-clothes scene, clearly safe (everyday)"
             res["ok"] = ok
             return res
         except Exception as e:
