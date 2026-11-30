@@ -1287,7 +1287,7 @@ document.addEventListener('change', async (e) => {
 /* "redo" -> Pip asks what is wrong first; the server (Claude) then fixes the text or just tries again */
 const WHY = {
   cast: () => [L('Does not look like them', 'Не похож(а)', 'Tidak mirip'), L('Wrong clothes', 'Не та одежда', 'Baju salah'), L('Wrong age', 'Не тот возраст', 'Umur salah'), L('Odd details', 'Лишние детали', 'Detail aneh')],
-  panel: () => [L('Heroes look different', 'Герои не похожи', 'Tokoh beda'), L('Something else happens', 'Происходит не то', 'Adegan salah'), L('Wrong place', 'Не то место', 'Tempat salah'), L('Faces or hands broken', 'Кривые лица или руки', 'Wajah/tangan rusak')],
+  panel: () => [L('An extra person', 'Лишний человек', 'Ada orang lebih'), L('Remove or change a detail', 'Убрать или поменять деталь', 'Hapus/ubah detail'), L('Heroes look different', 'Герои не похожи', 'Tokoh beda'), L('Something else happens', 'Происходит не то', 'Adegan salah'), L('Wrong place', 'Не то место', 'Tempat salah'), L('Faces or hands broken', 'Кривые лица или руки', 'Wajah/tangan rusak')],
   clip: () => [L('Odd movement', 'Странное движение', 'Gerakan aneh'), L('Faces change', 'Лица меняются', 'Wajah berubah'), L('Too static', 'Слишком статично', 'Terlalu diam'), L('Wrong voice or line', 'Не тот голос или реплика', 'Suara salah')],
 };
 /* the safety check removed a hero / picture / clip: say why in plain words, and Pip offers a rewrite that should pass */

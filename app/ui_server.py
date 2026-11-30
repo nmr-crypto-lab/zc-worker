@@ -1232,6 +1232,9 @@ async def comic_redo(cid: str, request: Request):
     if raw.get("blocked", {}).pop(role, None) is not None and raw.get("auto_done"):
         raw["auto"] = True                     # Pip made the film: join it again after this take
         raw.setdefault("auto_tries", {}).pop(role, None)
+    if r["action"] == "edit" and kind == "panel" and r.get("scene"):
+        raw["panels"][i]["scene"] = r["scene"]       # so a later redraw does not bring the problem back
+        _comic_check_text(request, raw)
     if r["action"] == "rewrite":
         if kind == "cast" and r.get("look"):
             next(x for x in raw["characters"] if x["id"] == key)["look"] = r["look"]
@@ -1244,7 +1247,14 @@ async def comic_redo(cid: str, request: Request):
     ST.event("comic_redo", u["id"], {"id": cid, "role": role, "why": bool(why), "action": r["action"]})
     c = ST.comic(cid)
     d = _comic_out(c)["data"]
-    if kind == "cast":
+    if r["action"] == "edit":                   # change one thing on the current picture, keep the rest
+        src = ch.get("portrait") if kind == "cast" else d["panels"][i]["image"]
+        if kind == "panel":
+            ST.drop_comic_role(cid, f"clip:{i}")
+        ST.drop_comic_role(cid, "film")
+        inp = dict(CM.edit_input(src, r["edit"]), _comic={"id": cid, "role": role})   # keep_size: same frame as before
+        jobs = [enqueue(inp, u["id"])]
+    elif kind == "cast":
         jobs = _cast(cid, c, [x for x in d["characters"] if x["id"] == key], u)
     elif kind == "panel":
         ST.drop_comic_role(cid, f"clip:{i}")
