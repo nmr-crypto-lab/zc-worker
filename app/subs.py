@@ -85,12 +85,15 @@ def timing(lines, words, windows):
     return lines
 
 
-def chunks_of(words, gap=0.45, longest=4.5):
-    """what was actually said, cut into subtitle-sized pieces at pauses (or when a piece gets too long)"""
+def chunks_of(words, gap=0.6, longest=5.0):
+    """what was actually said, cut into subtitle-sized pieces: at the end of a sentence, at a long pause, or when too long"""
     out, cur = [], []
     for w in words:
-        if cur and (w["start"] - cur[-1]["end"] > gap or w["end"] - cur[0]["start"] > longest):
-            out.append(cur); cur = []
+        if cur:
+            pause = w["start"] - cur[-1]["end"]
+            ended = cur[-1]["raw"].rstrip()[-1:] in ".!?…"
+            if pause > gap or (ended and (pause > 0.1 or cur[-1]["end"] - cur[0]["start"] > 1.2)) or w["end"] - cur[0]["start"] > longest:
+                out.append(cur); cur = []
         cur.append(w)
     if cur:
         out.append(cur)
