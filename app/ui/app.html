@@ -1120,6 +1120,10 @@ document.addEventListener('change', async (e) => {
   await Promise.all([one(), one(), one()]);
   if (bad) toast(L(`${bad} photo(s) not added: `, `${bad} фото не добавились: `, `${bad} foto gagal: `) + why);
 });
+/* the language the heroes speak — chosen apart from the interface language, remembered for next time */
+const CLANGS = [['ru', 'Русский'], ['en', 'English'], ['id', 'Bahasa Indonesia']];
+const cLangNow = () => { const v = LS.get('clang', null); return CLANGS.some((l) => l[0] === v) ? v : (CLANGS.some((l) => l[0] === S.lang) ? S.lang : 'en'); };
+const cLangName = (k) => (CLANGS.find((l) => l[0] === k) || [, k])[1];
 /* ---------------- a story about us, made in the chat with Pip ----------------
    photos of up to 3 people -> their names -> what the story is about -> Pip writes the screenplay (nothing drawn yet)
    -> the user looks, drops scenes or asks for another take -> "Make it": the server draws, voices and joins the film by itself.
@@ -1164,6 +1168,7 @@ function hsWidget(kind, m) {
         ${p.caption ? `<div style="font-size:15px;font-style:italic;line-height:1.3">${esc(p.caption)}</div>` : ''}
         ${p.lines.map((l) => `<div style="font-size:15px;line-height:1.3;margin-top:2px"><b>${esc(nm(l.who))}:</b> ${esc(l.text)}</div>`).join('')}</button>
         ${a.sel === i ? `<div class="hatools"><button class="chip" data-act="hsDrop">${esc(L('Remove this scene', 'Убрать эту сцену', 'Hapus adegan ini'))}</button></div>` : ''}`).join('')}</div>
+      <div class="small" style="text-align:center;margin-top:12px">${esc(L('The heroes speak: ', 'Герои говорят: ', 'Tokoh berbicara: '))}${CLANGS.map(([k, nm]) => k === (d.lang || cLangNow()) ? `<b>${esc(nm)}</b>` : `<button class="lnk" data-act="hsLang" data-v="${k}">${esc(nm)}</button>`).join(' · ')}</div>
       <button class="btn" style="min-height:58px;font-size:19px;margin-top:14px" data-act="hsMake">${esc(d.kind === 'comic' ? L('Draw it!', 'Рисуем!', 'Gambar!') : L('Make the cartoon!', 'Делаем мультик!', 'Buat kartunnya!'))}</button>
       <div class="small" style="text-align:center;margin-top:6px">${esc(L(`${d.panels.length} scenes · about ${hsMinutes()} min`, `${d.panels.length} сцены · примерно ${hsMinutes()} мин`, `${d.panels.length} adegan · sekitar ${hsMinutes()} menit`))} · <button class="lnk" data-act="hsAgain">${esc(L('another version', 'другой вариант', 'versi lain'))}</button></div></div>`;
   }
@@ -1211,7 +1216,7 @@ async function hsWrite() {
   const a = S.hs;
   hPip({ t: L('Writing the screenplay… about half a minute.', 'Пишу сценарий… это секунд тридцать.', 'Menulis skenario… sekitar setengah menit.'), al: 'swait' });
   try {
-    a.x = await api('/api/comics', { kind: 'us', idea: a.idea, people: a.photos.map((p) => ({ path: p.path, name: p.name })), lang: S.lang, variant: a.variant, cast: false });
+    a.x = await api('/api/comics', { kind: 'us', idea: a.idea, people: a.photos.map((p) => ({ path: p.path, name: p.name })), lang: a.lang || cLangNow(), ui_lang: S.lang, variant: a.variant, cast: false });
   } catch (x) { hPip({ t: x.message + ' ' + L('Let’s try another idea?', 'Попробуем другую идею?', 'Coba ide lain?'), al: '' }); hsAskIdea(); return; }
   LS.set('hsDraft', a.x.id);
   hsPlan('');
@@ -1231,6 +1236,7 @@ async function hsAct(act, d) {
       dd.panels.splice(a.sel, 1); a.sel = null; hDraw();
       try { a.x = await api('/api/comics/' + a.x.id, { panels: dd.panels.map((p) => ({ scene: p.scene, motion: p.motion, chars: p.chars, caption: p.caption, lines: p.lines })) }, 'PATCH'); } catch (x) { toast(x.message); }
       hDraw(); break; }
+    case 'hsLang': a.lang = d.v; LS.set('clang', d.v); hMe(L(`In ${cLangName(d.v)}`, `На языке: ${cLangName(d.v)}`, `Dalam ${cLangName(d.v)}`)); hsWrite(); break;
     case 'hsAgain': a.variant++; hMe(L('Another version', 'Другой вариант', 'Versi lain')); hsWrite(); break;
     case 'hsMake': {
       try { a.x = await api(`/api/comics/${a.x.id}/auto`, {}); } catch (x) { toast(x.message); break; }
@@ -1829,6 +1835,8 @@ function vComicIdea() {
   }
   h += `<textarea id="c-idea" class="field" rows="${c.task === 'film' ? 6 : 3}" style="margin-top:14px;font-size:18px" placeholder="${esc(T.ph)}">${esc(c.idea)}</textarea>
     ${T.ex.length ? `<div class="small" style="margin-top:10px;font-weight:800">${esc(L('or tap one:', 'или нажмите готовую:', 'atau ketuk salah satu:'))}</div><div class="chips" style="margin-top:6px">${T.ex.map((e) => `<button class="chip" data-act="cEx" data-v="${esc(e)}">${esc(e)}</button>`).join('')}</div>` : ''}
+    <div class="small" style="margin-top:14px;font-weight:800">${esc(c.kind === 'comic' || c.kind === 'tale' ? L('Language of the story', 'Язык истории', 'Bahasa cerita') : L('The heroes speak', 'Герои говорят на языке', 'Tokoh berbicara'))}</div>
+    <div class="chips" style="margin-top:6px">${CLANGS.map(([k, nm]) => `<button class="chip${(c.clang || cLangNow()) === k ? ' on' : ''}" data-act="cLang" data-v="${k}">${esc(nm)}</button>`).join('')}</div>
     ${c.err ? `<div class="small" style="margin-top:12px;color:#b91c1c">${esc(c.err)}</div>` : ''}
     <div class="stack cta-bar"><button class="btn" style="min-height:58px;font-size:19px;${c.busy ? 'opacity:.6' : ''}" data-act="${c.busy ? 'cWaitMsg' : 'cPlan'}">${esc(c.busy ? L('Writing…', 'Пишу…', 'Menulis…') : L('Next', 'Дальше', 'Lanjut'))}</button></div>`;
   const mine = (c.list || []).filter((k) => (k.kind || 'comic') === c.kind || c.kind === 'film' && k.kind === 'us');
@@ -1967,6 +1975,7 @@ async function cAct(a, d) {
     switch (a) {
       case 'cWaitMsg': toast(L('One moment — still working on it.', 'Секунду — ещё работаю.', 'Sebentar — masih dikerjakan.')); break;
       case 'cEx': S.c.idea = d.v; re(); break;
+      case 'cLang': S.c.clang = d.v; LS.set('clang', d.v); re(); break;
       case 'cUpDel': S.c.people.splice(+d.v, 1); re(); break;
       case 'cPlan': { hRemember(S.sec, S.task);
         if (S.c.idea.trim().length < 3) { S.c.err = L('Tell the idea first — one line is enough.', 'Сначала расскажите идею — хватит одной фразы.', 'Ceritakan idenya dulu — satu kalimat cukup.'); re(); break; }
@@ -1974,10 +1983,10 @@ async function cAct(a, d) {
         if (S.c.kind === 'us' && !people.length) { S.c.err = L('Add at least one photo.', 'Добавьте хотя бы одно фото.', 'Tambah minimal satu foto.'); re(); break; }
         if (Object.keys(S.c.cupBusy).length) { toast(L('Wait a second — the photo is still loading.', 'Секунду — фото ещё загружается.', 'Sebentar — foto masih dimuat.')); break; }
         S.c.busy = true; re();
-        try { S.c.x = await api('/api/comics', { idea: S.c.idea, kind: S.c.kind, panels: S.c.task === 'film' ? 6 : (S.c.kind === 'comic' || S.c.kind === 'tale') ? 6 : 4, lang: S.lang, people: people.map((u) => ({ path: u.path, name: u.name })), variant: S.c.variant });
+        try { S.c.x = await api('/api/comics', { idea: S.c.idea, kind: S.c.kind, panels: S.c.task === 'film' ? 6 : (S.c.kind === 'comic' || S.c.kind === 'tale') ? 6 : 4, lang: S.c.clang || cLangNow(), ui_lang: S.lang, people: people.map((u) => ({ path: u.path, name: u.name })), variant: S.c.variant });
           S.c.view = null; history.replaceState({ s: 'comic', sec: S.sec, task: S.task }, ''); } finally { S.c.busy = false; }
         re(); window.scrollTo(0, 0); cPoll(); break; }
-      case 'cAnother': { const old = S.c.x; S.c.idea = old.data.idea || S.c.idea; S.c.variant = (S.c.variant || 0) + 1; S.c.x = null;
+      case 'cAnother': { const old = S.c.x; S.c.idea = old.data.idea || S.c.idea; S.c.variant = (S.c.variant || 0) + 1; S.c.x = null; S.c.clang = old.data.lang || S.c.clang;
         if (S.c.kind === 'us') S.c.people = old.data.characters.filter((ch) => ch.photo).map((ch) => ({ path: ch.photo, name: ch.name }));
         try { await api('/api/comics/' + old.id, { method: 'DELETE' }); } catch (e) {}
         await cAct('cPlan', {}); break; }

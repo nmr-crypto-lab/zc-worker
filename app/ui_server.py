@@ -967,7 +967,8 @@ async def comic_create(request: Request):
             raise HTTPException(400, "add at least one photo")
     n = int(b.get("panels") or (6 if kind in ("comic", "tale") else 4))
     try:
-        d = await asyncio.to_thread(CM.plan, idea, style, n, b.get("lang") or "en", kind, people, int(b.get("variant") or 0))
+        d = await asyncio.to_thread(CM.plan, idea, style, n, b.get("lang") or "en", kind, people, int(b.get("variant") or 0),
+                                     b.get("ui_lang") or b.get("lang") or "en")
     except llm.NotConfigured as e:
         raise HTTPException(503, str(e))
     except Exception as e:

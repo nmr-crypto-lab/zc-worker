@@ -34,7 +34,7 @@ Return ONLY JSON:
  "panels": [{"scene": "...", "motion": "...", "chars": ["c1"], "caption": "...", "lines": [{"who": "c1", "text": "..."}]}],
  "pip": {"start": "...", "heroes": {"c1": "..."}, "panels": ["...", "..."], "final": "..."}}
 Rules:
-- title, name, role, caption, line texts and everything in "pip" are in LANG. "look", "scene" and "motion" are in English (they go to image and video models).
+- title, name, role, caption and line texts are in LANG; everything in "pip" is in UILANG (the user's own language). "look", "scene" and "motion" are in English (they go to image and video models).
 - "style": the drawing style that suits this story best (cute family stories: toon3d or storybook, action and jokes: comic or toon2d, drama: manga).
 - 1 to 3 characters. "role" = 2-4 words about the hero (e.g. "the star of the show"). "look" = what stays the same in every picture, one line:
   species, "man/woman/boy/girl, about N years old", hair, clothes, one or two striking details (no beauty marks, freckles or piercings - they drift).
@@ -59,7 +59,7 @@ PEOPLE
   For them "look" = only clothes and outfit for this story (the face, hair and age come from their photo)."""
 
 
-def plan(idea, style, n, lang, kind="comic", people=None, variant=0):
+def plan(idea, style, n, lang, kind="comic", people=None, variant=0, ui_lang=None):
     n = max(3, min(8, int(n or 6)))
     lang_name = LANGS.get(lang, "English")
     extra = ""
@@ -69,7 +69,7 @@ def plan(idea, style, n, lang, kind="comic", people=None, variant=0):
         extra += TALE_EXTRA
     if kind == "us" and people:
         extra += "\n" + US_EXTRA.replace("PEOPLE", "\n".join(f'  {{"id": "c{i + 1}", "name": "{p["name"]}"}}' for i, p in enumerate(people)))
-    system = SYSTEM.replace("EXTRA", extra).replace("LANG", lang_name).replace("KIND", "animated film" if kind in ("film", "us") else "bedtime story with pictures" if kind == "tale" else "comic")
+    system = SYSTEM.replace("EXTRA", extra).replace("UILANG", LANGS.get(ui_lang or lang, lang_name)).replace("LANG", lang_name).replace("KIND", "animated film" if kind in ("film", "us") else "bedtime story with pictures" if kind == "tale" else "comic")
     user = f"LANG: {lang_name}\nPANELS: exactly {n}\n" + (f"STYLE: {style}\n" if style in STYLES else "") + \
            (f"VARIANT: {variant} (write a clearly different take than an obvious first version)\n" if variant else "") + \
            f"IDEA:\n{idea.strip()[:3000]}"
