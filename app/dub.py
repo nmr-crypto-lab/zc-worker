@@ -73,6 +73,46 @@ def speech_regions(vox, n=None, sr=SR, gap=0.3, shortest=0.3):
     return [(a * st, b * st) for a, b in regs]
 
 
+def _norm(w):
+    return "".join(ch for ch in w.lower().replace("ё", "е") if ch.isalnum())
+
+
+def whisper_words(path, lang="ru"):
+    """every spoken word with its time (faster-whisper on the voice track)"""
+    from faster_whisper import WhisperModel
+    m = WhisperModel("large-v3-turbo", device="cuda", compute_type="float16")
+    segs, _ = m.transcribe(path, language=lang, word_timestamps=True, vad_filter=False, beam_size=5)
+    words = [(_norm(w.word), w.start, w.end) for s in segs for w in (s.words or []) if _norm(w.word)]
+    del m
+    return words
+
+
+def align_lines(utts, words):
+    """match the screenplay words to the heard words: each line gets its own time, and its phrases are its words
+    grouped by pauses. A line the ear missed falls back to the speech energy inside its scene."""
+    import difflib
+    exp = [(_norm(t), k) for k, u in enumerate(utts) for t in u["text"].split() if _norm(t)]
+    sm = difflib.SequenceMatcher(a=[e[0] for e in exp], b=[w[0] for w in words], autojunk=False)
+    hit = {}
+    for a, b, n in sm.get_matching_blocks():
+        for j in range(n):
+            hit.setdefault(exp[a + j][1], []).append(words[b + j])
+    for k, u in enumerate(utts):
+        got = hit.get(k)
+        if got and len(got) >= max(1, len([t for t in u["text"].split() if _norm(t)]) // 3):
+            u["start"], u["end"] = got[0][1], got[-1][2]
+            ph, cur = [], [got[0][1], got[0][2]]
+            for w in got[1:]:
+                if w[1] - cur[1] > 0.2:
+                    ph.append(tuple(cur)); cur = [w[1], w[2]]
+                else:
+                    cur[1] = w[2]
+            ph.append(tuple(cur))
+            u["phrases"] = ph
+            u["heard"] = True
+    return utts
+
+
 TRANSLATE = """You translate the spoken lines of a short family cartoon for DUBBING into LANG. The picture can't change:
 the new words must be spoken exactly while the characters' mouths move. Every line comes with its "phrases" — the bits of speech
 between pauses, each with its length in seconds and a syllable budget (about how many syllables fit). Translate each line and
@@ -153,25 +193,22 @@ def dub(cid, lang, out=None, log=print):
         durs.append(float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
                                           os.path.join(P.OUTPUT, clip)], capture_output=True, text=True).stdout or 0) if clip else 0.0)
     scale = total / (sum(durs) or total)
-    regs, t0 = [], 0.0
-    for i, dur in enumerate(durs):
-        a, b = t0, t0 + dur * scale
-        t0 = b
-        want = sum(1 for u in utts if u["panel"] == i)
-        if not want:
+    windows, t0 = [], 0.0
+    for dur in durs:
+        windows.append((t0, t0 + dur * scale)); t0 += dur * scale
+    log("listen to the voices")
+    align_lines(utts, whisper_words(os.path.join(sep, "vocals.wav")))
+    for i, (a, b) in enumerate(windows):                 # whatever the ear missed: speech energy inside its scene
+        miss = [u for u in utts if u["panel"] == i and not u.get("heard")]
+        if not miss:
             continue
-        got = speech_regions(vox[int(a * SR):int(b * SR)], want)
-        if len(got) != want:
-            raise RuntimeError(f"scene {i + 1}: found {len(got)} spoken parts, the screenplay has {want}")
-        regs += [(a + x, a + y) for x, y in got]
-    for k, (u, (a, b)) in enumerate(zip(utts, regs)):
-        u["start"], u["end"] = a, b
-        nxt = regs[k + 1][0] if k + 1 < len(regs) else total
-        u["slot"] = min(nxt, b + 0.6) - a
-    for u in utts:                                  # the pauses inside a line: the mouth stops there too
-        seg = vox[int(u["start"] * SR):int(u["end"] * SR)]
-        ph = speech_regions(seg, None, gap=0.16, shortest=0.12)
-        u["phrases"] = [(u["start"] + a, u["start"] + b) for a, b in ph] or [(u["start"], u["end"])]
+        regs = [(a + x, a + y) for x, y in speech_regions(vox[int(a * SR):int(b * SR)], None)]
+        regs = [r for r in regs if not any(u.get("heard") and u["start"] - 0.1 <= r[0] <= u["end"] + 0.1 for u in utts)]
+        if len(regs) < len(miss):
+            raise RuntimeError(f"scene {i + 1}: could not find where «{miss[-1]['text']}» is said")
+        for u, r in zip(miss, regs):
+            u["start"], u["end"] = r
+            u["phrases"] = [r]
     log("found the lines: " + ", ".join(f"{u['who']} {u['start']:.2f}-{u['end']:.2f} ({len(u['phrases'])})" for u in utts))
     refs = {}                                       # each voice: its own longest parts, up to ~10 s
     for who in {u["who"] for u in utts}:
