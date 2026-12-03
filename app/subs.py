@@ -267,7 +267,7 @@ def make(cid, lang, log=print):
     lines = lines_of(d)
     log("listening to what is said")
     report = {}
-    words, unheard = heard_words(src, src_lang, report)
+    words, unheard = ([], []) if os.environ.get("ZC_STUB") == "1" else heard_words(src, src_lang, report)
     if words:                                       # subtitles follow what is actually heard; the screenplay fixes the wording
         heard = chunks_of(words)
         for c, t in zip(heard, subs_from_heard(heard, lines, lang)):

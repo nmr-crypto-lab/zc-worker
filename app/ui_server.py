@@ -25,6 +25,9 @@ import comic as CM
 import llm
 import pipchat as PIP
 import album as AL
+import stub
+if stub.ON:
+    stub.install()          # UI stand without a GPU: placeholders instead of generations
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.realpath(f"{P.ROOT}/output")
@@ -1314,7 +1317,7 @@ SUBS_LOCK = threading.Lock()
 def _subs_python():
     """faster-whisper lives in the image; on an older image a dev venv may have it"""
     import importlib.util
-    if importlib.util.find_spec("faster_whisper"):
+    if stub.ON or importlib.util.find_spec("faster_whisper"):
         return sys.executable
     for p in ("/tmp/ttsenv/bin/python", "/workspace/zc/venv/bin/python"):
         if os.path.exists(p):
