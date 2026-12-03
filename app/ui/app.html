@@ -1409,11 +1409,14 @@ function hMsgs() {
   return h;
 }
 /* the four things the home screen offers; everything else is one tap further */
-const CORE = () => [
-  ['greet', '', L('Greeting', 'Поздравление', 'Ucapan'), L('A card or a singing cat or teddy — for birthdays and holidays', 'Открытка или поющий кот, мишка — на день рождения и праздники', 'Kartu atau kucing/beruang bernyanyi — untuk ulang tahun dan hari raya'), V('cake')],
-  ['memory', '', L('Old photos', 'Старые фото', 'Foto lama'), L('Restore, colorize and bring to life', 'Восстановить, раскрасить и оживить', 'Perbaiki, warnai dan hidupkan'), V('porch')],
+const CORE = () => [   // ordered by how often people need it: something to send almost every day first, big projects last
+  ['greet', '', L('Greet and cheer up', 'Поздравить и порадовать', 'Ucapan & menyenangkan'), L('A card or a singing cat — for a birthday, a holiday or just because', 'Открытка или поющий кот — на день рождения, праздник или просто так', 'Kartu atau kucing bernyanyi — ulang tahun, hari raya atau tanpa alasan'), V('cake')],
+  ['story', 'tale', L('Bedtime story for a child', 'Сказка на ночь для ребёнка', 'Dongeng sebelum tidur'), L('Your child is the hero, every page has a picture', 'Ребёнок — герой сказки, на каждой странице картинка', 'Anak Anda jadi tokohnya, tiap halaman bergambar'), I('fox')],
+  ['memory', 'oldlive', L('Bring old photos to life', 'Оживить старые фото', 'Hidupkan foto lama'), L('Grandma smiles, grandpa turns his head', 'Бабушка улыбается, дедушка поворачивает голову', 'Nenek tersenyum, kakek menoleh'), V('porch')],
+  ['story', 'us', L('A cartoon about our family', 'Мультик про нашу семью', 'Kartun tentang keluarga kami'), L('Your photos become cartoon heroes, with voices', 'Ваши фото становятся героями мультика, с голосами', 'Foto Anda jadi tokoh kartun, bersuara'), V('balloon')],
   ['memory', 'album', L('Family album', 'Семейный альбом', 'Album keluarga'), L('A book of living photos — to share or print', 'Книга из живых фото — показать родне или напечатать', 'Buku foto hidup — untuk dibagikan atau dicetak'), V('village')],
-  ['story', '', L('Cartoon or comic', 'Мультик или комикс', 'Kartun atau komik'), L('About your family, any idea, or a bedtime story', 'Про вашу семью, по любой идее или сказка на ночь', 'Tentang keluarga, ide apa saja, atau dongeng'), V('balloon')]];
+  ['story', 'clip', L('A film from your script', 'Фильм по вашему сценарию', 'Film dari skenario Anda'), L('An idea, a joke or a whole text — the scenes come alive with voices', 'Идея, анекдот или целый текст — сцены оживают с голосами', 'Ide, lelucon atau teks utuh — adegan hidup bersuara'), V('lake')]];
+const HIDDEN_SECTIONS = ['biz'];   // not offered for now
 function vHome() {
   const t = TT(); hStart();
   if (!S.projT || Date.now() - S.projT > 15000) { S.projT = Date.now(); setTimeout(projLoad, 0); }
@@ -1427,7 +1430,7 @@ function vHome() {
   <div class="pad stack" style="padding-top:18px;gap:10px">${CORE().map(([sec, task, tt, line, ex]) => `<button class="intent core" data-act="${task ? 'open' : 'sec'}" data-sec="${sec}" data-task="${task || ''}"><span class="thumb">${media(ex)}</span>
       <span style="flex-grow:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:4px"><span style="font-size:20px;font-weight:900;line-height:1.15">${esc(tt)}</span><span style="font-size:15px;line-height:1.3;color:var(--muted)">${esc(line)}</span></span>${ICON.chev}</button>`).join('')}</div>
   <div class="pad" style="padding-top:12px"><button class="btn3" style="width:100%" data-act="hAll">${esc(S.hAll ? L('Hide', 'Скрыть', 'Sembunyikan') : L('Everything else I can do', 'Всё остальное, что я умею', 'Semua yang lain'))}</button></div>
-  ${S.hAll ? `<div class="pad stack" style="padding-top:10px;gap:10px">${SECTIONS().filter((s) => !CORE().some((c) => c[0] === s.id)).map((s) => `<button class="intent" data-act="sec" data-sec="${s.id}"><span class="thumb" style="flex-basis:72px;width:72px;height:72px">${media(s.cover)}</span><span style="flex-grow:1;align-self:center;font-size:18px;font-weight:900">${esc(s.t)}</span>${ICON.chev}</button>`).join('')}</div>` : ''}
+  ${S.hAll ? `<div class="pad stack" style="padding-top:10px;gap:10px">${SECTIONS().filter((s) => !HIDDEN_SECTIONS.includes(s.id) && !CORE().some((c) => c[0] === s.id && !c[1])).map((s) => `<button class="intent" data-act="sec" data-sec="${s.id}"><span class="thumb" style="flex-basis:72px;width:72px;height:72px">${media(s.cover)}</span><span style="flex-grow:1;align-self:center;font-size:18px;font-weight:900">${esc(s.t)}</span>${ICON.chev}</button>`).join('')}</div>` : ''}
   ${footer()}</div></div>`;
 }
 function vSection() {

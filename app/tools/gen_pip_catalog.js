@@ -11,7 +11,7 @@ const path = require('path'), fs = require('fs');
   const cat = await p.evaluate(() => {
     S.lang = 'en';
     const out = [];
-    for (const s of SECTIONS()) for (const k of s.tasks) {
+    for (const s of SECTIONS()) for (const k of (typeof HIDDEN_SECTIONS !== 'undefined' && HIDDEN_SECTIONS.includes(s.id)) ? [] : s.tasks) {
       if (k.soon) continue;
       const story = typeof CKIND !== 'undefined' && (CKIND[k.id] || k.r === 'tale');
       if (k.album) { out.push({ section: s.id, task: k.id, title: k.t, what: k.line + ' (4–30 photos)', photo: true, questions: [{ id: 'title', type: 'text', label: 'album title, e.g. the family name' }] }); continue; }
