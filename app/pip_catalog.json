@@ -462,20 +462,6 @@
  },
  {
   "section": "kids",
-  "task": "story",
-  "title": "Bedtime story with pictures",
-  "what": "Tell us the child’s name and what they love. We write a short story and draw every page.",
-  "photo": false,
-  "questions": [
-   {
-    "id": "idea",
-    "type": "text",
-    "label": "child name, age and what they love"
-   }
-  ]
- },
- {
-  "section": "kids",
   "task": "coloring",
   "title": "Coloring pages",
   "what": "Any topic, simple or detailed for the age. Ready to print on A4.",
@@ -553,7 +539,7 @@
  {
   "section": "kids",
   "task": "cartoon",
-  "title": "Mini cartoon",
+  "title": "A child’s drawing comes alive",
   "what": "Your child’s drawing comes alive for a few seconds.",
   "photo": true,
   "questions": [
@@ -632,6 +618,20 @@
     "id": "idea",
     "type": "text",
     "label": "the idea in one line (or the joke/tale/poem)"
+   }
+  ]
+ },
+ {
+  "section": "story",
+  "task": "tale",
+  "title": "Bedtime story",
+  "what": "Tell us the child’s name and what they love. We write a short story and draw every page.",
+  "photo": false,
+  "questions": [
+   {
+    "id": "idea",
+    "type": "text",
+    "label": "child name, age and what they love"
    }
   ]
  },

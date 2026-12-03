@@ -615,7 +615,7 @@ function SECTIONS() {
         { id: 'memcard', t: L('Card in loving memory', 'Открытка в память', 'Kartu kenangan'), line: L('A photo, the name, the years and a few words. Calm designs.', 'Фото, имя, годы жизни и несколько слов. Спокойное оформление.', 'Foto, nama, tahun dan beberapa kata. Desain tenang.'), ex: [P(L('With a candle', 'Со свечой', 'Dengan lilin'), '#3f4652')], upload: true, r: 'memcard' },
         { id: 'memvideo', t: L('Memory video', 'Видео-воспоминание', 'Video kenangan'), line: L('3 to 10 photos come gently alive, with soft music.', 'От 3 до 10 фото по очереди оживают, с тихой музыкой.', '3–10 foto bergerak lembut bergantian, dengan musik.'), ex: [P(L('“Our 50 years” — 45 s', '«Наши 50 лет» — 45 с', '“50 tahun kita” — 45 dtk'), '#4b4458')], upload: true, r: 'memvideo' }
       ] },
-    { id: 'home', th: '', cover: V('lake'), t: L('For my home and me', 'Для дома и себя', 'Untuk rumah & diri sendiri'),
+    { id: 'home', th: '', cover: V('lake'), t: L('Pictures and prints', 'Картинки и принты', 'Gambar & cetakan'),
       line: L('Prints for T-shirts and mugs, wall art, phone wallpaper, avatar', 'Принты на футболку и кружку, картина на стену, обои, аватарка', 'Cetakan kaos dan mug, hiasan dinding, wallpaper, avatar'),
       sub: L('Prints for things, art for the walls, a new look for your phone.', 'Принты на вещи, картины на стены, новый вид для телефона.', 'Cetakan untuk barang, hiasan dinding, tampilan baru ponsel.'),
       tasks: [
@@ -625,22 +625,22 @@ function SECTIONS() {
         { id: 'avatar', t: L('Avatar', 'Аватарка', 'Avatar'), line: L('A drawn character for your profile.', 'Нарисованный персонаж для профиля.', 'Karakter gambar untuk profil.'), ex: [P('', '#7c3aed')], r: 'avatar' },
         { id: 'painting', t: L('Me as a painting', 'Я как картина', 'Aku sebagai lukisan'), line: L('Your photo in the style of Van Gogh, anime or watercolor.', 'Ваше фото в стиле Ван Гога, аниме или акварели.', 'Foto Anda gaya Van Gogh, anime atau cat air.'), ex: [P('', '#64748b')], upload: true, r: 'painting' }
       ] },
-    { id: 'kids', th: 'th-kids', cover: I('fox'), t: L('For kids and grandkids', 'Для детей и внуков', 'Untuk anak & cucu'),
-      line: L('Bedtime stories with pictures, coloring pages, a hero with the child’s name', 'Сказки с картинками, раскраски, герой с именем ребёнка', 'Dongeng bergambar, halaman mewarnai, tokoh dengan nama anak'),
-      sub: L('Stories where your child is the hero, coloring pages, cartoons — made for their age.', 'Сказки, где ваш ребёнок — герой, раскраски, мультики — под его возраст.', 'Dongeng dengan anak Anda sebagai tokoh, mewarnai, kartun — sesuai usianya.'),
+    { id: 'kids', th: 'th-kids', cover: I('fox'), t: L('For kids', 'Для детей', 'Untuk anak'),
+      line: L('Coloring pages, a hero with the child’s name, a drawing that comes alive, learning cards', 'Раскраски, герой с именем ребёнка, оживший рисунок, карточки для учёбы', 'Mewarnai, tokoh dengan nama anak, gambar yang hidup, kartu belajar'),
+      sub: L('Things to print, play and learn with — made for the child’s age. Bedtime stories are in “Cartoon or comic”.', 'Распечатать, поиграть, поучиться — под возраст ребёнка. Сказки на ночь — в «Мультик или комикс».', 'Untuk dicetak, bermain dan belajar — sesuai usia anak. Dongeng ada di “Kartun atau komik”.'),
       tasks: [
-        { id: 'story', t: L('Bedtime story with pictures', 'Сказка на ночь с картинками', 'Dongeng bergambar'), tag: L('new', 'новое', 'baru'), line: L('Tell us the child’s name and what they love. We write a short story and draw every page.', 'Имя ребёнка и что он любит — мы напишем сказку и нарисуем каждую страницу.', 'Nama anak dan kesukaannya — kami tulis cerita dan gambar setiap halamannya.'), ex: [I('fox')], r: 'tale' },
         { id: 'coloring', t: L('Coloring pages', 'Раскраски', 'Halaman mewarnai'), line: L('Any topic, simple or detailed for the age. Ready to print on A4.', 'Любая тема, простая или детальная по возрасту. Готово к печати на A4.', 'Tema apa saja, sesuai usia. Siap cetak A4.'), ex: [I('coloring')], r: 'coloring' },
         { id: 'hero', t: L('A hero with the child’s name', 'Герой с именем ребёнка', 'Tokoh dengan nama anak'), line: L('Superhero, princess, astronaut or knight — as a picture or poster.', 'Супергерой, принцесса, космонавт или рыцарь — картинка или постер.', 'Pahlawan super, putri, astronaut atau ksatria — gambar atau poster.'), ex: [P(L('Super Misha', 'Супер-Миша', 'Super Misha'), '#dc2626'), P(L('Princess Anya', 'Принцесса Аня', 'Putri Anya'), '#db2777')], r: 'hero', alsoUpload: true },
-        { id: 'cartoon', t: L('Mini cartoon', 'Мини-мультик', 'Kartun mini'), line: L('Your child’s drawing comes alive for a few seconds.', 'Рисунок ребёнка оживает на несколько секунд.', 'Gambar anak Anda bergerak beberapa detik.'), ex: [P('', '#0ea5e9')], upload: true, r: 'cartoon' },
+        { id: 'cartoon', t: L('A child’s drawing comes alive', 'Оживить детский рисунок', 'Hidupkan gambar anak'), line: L('Your child’s drawing comes alive for a few seconds.', 'Рисунок ребёнка оживает на несколько секунд.', 'Gambar anak Anda bergerak beberapa detik.'), ex: [P('', '#0ea5e9')], upload: true, r: 'cartoon' },
         { id: 'cards', t: L('Learning cards', 'Карточки для учёбы', 'Kartu belajar'), line: L('Letters, numbers, animals — in your language.', 'Буквы, цифры, животные — на вашем языке.', 'Huruf, angka, hewan — dalam bahasa Anda.'), ex: [P('A B C', '#f59e0b')], r: 'cards' }
       ] },
     { id: 'story', th: 'th-story', cover: V('village'), t: L('Tell a story', 'Рассказать историю', 'Ceritakan kisah'),
-      line: L('A comic, a short clip or a mini-film from your idea, step by step', 'Комикс, клип или мини-фильм по вашей идее, шаг за шагом', 'Komik, klip atau film mini dari ide Anda, langkah demi langkah'),
+      line: L('A comic, a cartoon or a bedtime story — from your idea, step by step', 'Комикс, мультик или сказка на ночь — по вашей идее, шаг за шагом', 'Komik, kartun atau dongeng — dari ide Anda, langkah demi langkah'),
       sub: L('Tell your idea or paste a joke, a tale, a family story. We plan the scenes, you check every step.', 'Расскажите идею или вставьте анекдот, сказку, байку. Мы разложим на сцены, вы проверяете каждый шаг.', 'Ceritakan ide atau tempel lelucon, dongeng, kisah keluarga. Kami susun adegannya, Anda cek setiap langkah.'),
       tasks: [
         { id: 'comic', t: L('Comic', 'Комикс', 'Komik'), tag: L('new', 'новое', 'baru'), line: L('One line — 6 pictures with lines. Redo any hero or picture.', 'Одна фраза — 6 картинок с репликами. Любого героя или картинку можно переделать.', 'Satu kalimat — 6 gambar dengan dialog. Tokoh atau gambar bisa diulang.'), ex: [P('', '#1d4ed8')], r: 'comic' },
         { id: 'clip', t: L('Cartoon', 'Мультик', 'Kartun'), line: L('One line or a whole text (a joke, a tale, a poem) — the scenes come alive with voices.', 'Одна фраза или целый текст (анекдот, сказка, стих) — сцены оживают с голосами.', 'Satu kalimat atau teks utuh (lelucon, dongeng, puisi) — adegan hidup bersuara.'), ex: [V('village')], r: 'clip' },
+        { id: 'tale', t: L('Bedtime story', 'Сказка на ночь', 'Dongeng sebelum tidur'), line: L('Tell us the child’s name and what they love. We write a short story and draw every page.', 'Имя ребёнка и что он любит — мы напишем сказку и нарисуем каждую страницу.', 'Nama anak dan kesukaannya — kami tulis cerita dan gambar setiap halamannya.'), ex: [I('fox')], r: 'tale' },
         { id: 'us', t: L('Cartoon about us', 'Мультик про нас', 'Kartun tentang kami'), line: L('Your photos become cartoon heroes of an adventure, with voices.', 'Ваши фото становятся мультяшными героями приключения, с голосами.', 'Foto Anda jadi tokoh kartun petualangan, bersuara.'), ex: [P('', '#7c3aed')], r: 'us', upload: false },
       ] },
     { id: 'fun', th: 'th-fun', cover: { ph: '', bg: '#db2777', fun: true }, t: L('Just for fun', 'Повеселиться', 'Seru-seruan'),
@@ -1413,7 +1413,7 @@ const CORE = () => [
   ['greet', '', L('Greeting', 'Поздравление', 'Ucapan'), L('A card or a singing cat or teddy — for birthdays and holidays', 'Открытка или поющий кот, мишка — на день рождения и праздники', 'Kartu atau kucing/beruang bernyanyi — untuk ulang tahun dan hari raya'), V('cake')],
   ['memory', '', L('Old photos', 'Старые фото', 'Foto lama'), L('Restore, colorize and bring to life', 'Восстановить, раскрасить и оживить', 'Perbaiki, warnai dan hidupkan'), V('porch')],
   ['memory', 'album', L('Family album', 'Семейный альбом', 'Album keluarga'), L('A book of living photos — to share or print', 'Книга из живых фото — показать родне или напечатать', 'Buku foto hidup — untuk dibagikan atau dicetak'), V('village')],
-  ['story', '', L('Cartoon or comic', 'Мультик или комикс', 'Kartun atau komik'), L('About your family, or a bedtime story', 'Про вашу семью или сказка для внуков', 'Tentang keluarga Anda, atau dongeng'), V('balloon')]];
+  ['story', '', L('Cartoon or comic', 'Мультик или комикс', 'Kartun atau komik'), L('About your family, any idea, or a bedtime story', 'Про вашу семью, по любой идее или сказка на ночь', 'Tentang keluarga, ide apa saja, atau dongeng'), V('balloon')]];
 function vHome() {
   const t = TT(); hStart();
   if (!S.projT || Date.now() - S.projT > 15000) { S.projT = Date.now(); setTimeout(projLoad, 0); }
