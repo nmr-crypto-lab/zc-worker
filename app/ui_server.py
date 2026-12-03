@@ -1045,7 +1045,11 @@ async def comic_create(request: Request):
             people.append({"path": path, "name": name or f"Hero {len(people) + 1}"})
         if not people:
             raise HTTPException(400, "add at least one photo")
-    n = int(b.get("panels") or (6 if kind in ("comic", "tale") else 4))
+    n = b.get("panels")
+    if not n:                                   # a cartoon: one line -> 4 scenes, a whole joke/tale/poem -> as many as it needs
+        ln = len(str(b.get("idea") or "").strip())
+        n = (6 if kind in ("comic", "tale") else 4) if kind != "film" or ln < 200 else 6 if ln < 900 else 8
+    n = int(n)
     try:
         d = await asyncio.to_thread(CM.plan, idea, style, n, b.get("lang") or "en", kind, people, int(b.get("variant") or 0),
                                      b.get("ui_lang") or b.get("lang") or "en")

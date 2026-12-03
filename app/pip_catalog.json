@@ -624,8 +624,8 @@
  {
   "section": "story",
   "task": "clip",
-  "title": "Short clip",
-  "what": "One line — 3–4 scenes come alive with voices.",
+  "title": "Cartoon",
+  "what": "One line or a whole text (a joke, a tale, a poem) — the scenes come alive with voices.",
   "photo": false,
   "questions": [
    {
@@ -640,20 +640,6 @@
   "task": "us",
   "title": "Cartoon about us",
   "what": "Your photos become cartoon heroes of an adventure, with voices.",
-  "photo": false,
-  "questions": [
-   {
-    "id": "idea",
-    "type": "text",
-    "label": "the idea in one line (or the joke/tale/poem)"
-   }
-  ]
- },
- {
-  "section": "story",
-  "task": "film",
-  "title": "Film from a text",
-  "what": "A joke, a tale or a poem, scene by scene.",
   "photo": false,
   "questions": [
    {
