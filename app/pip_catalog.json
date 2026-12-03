@@ -201,6 +201,88 @@
   ]
  },
  {
+  "section": "greet",
+  "task": "funcard",
+  "title": "Funny card for a friend",
+  "what": "A greeting with a friendly tease.",
+  "photo": false,
+  "questions": [
+   {
+    "id": "tease",
+    "type": "choice",
+    "label": "Which one?",
+    "options": [
+     "Getting old",
+     "Get well, lazybones",
+     "Official grump"
+    ]
+   }
+  ]
+ },
+ {
+  "section": "greet",
+  "task": "meme",
+  "title": "Meme",
+  "what": "Pick a situation or write your own — get a picture with a caption.",
+  "photo": false,
+  "questions": [
+   {
+    "id": "situ",
+    "type": "choice",
+    "label": "Situation",
+    "options": [
+     "Monday",
+     "Payday",
+     "Mother-in-law visit",
+     "Diet"
+    ]
+   },
+   {
+    "id": "mtop",
+    "type": "text",
+    "label": "Top text"
+   },
+   {
+    "id": "mbottom",
+    "type": "text",
+    "label": "Bottom text"
+   }
+  ]
+ },
+ {
+  "section": "greet",
+  "task": "react",
+  "title": "Reaction GIF",
+  "what": "A short moving answer for the chat.",
+  "photo": false,
+  "questions": [
+   {
+    "id": "rphrase",
+    "type": "choice",
+    "label": "Reaction",
+    "options": [
+     "Wow!",
+     "LOL",
+     "Facepalm",
+     "Thank you!",
+     "OK!",
+     "No way!"
+    ]
+   },
+   {
+    "id": "rchar",
+    "type": "choice",
+    "label": "Who?",
+    "options": [
+     "Cat",
+     "Dog",
+     "Hamster",
+     "Owl"
+    ]
+   }
+  ]
+ },
+ {
   "section": "memory",
   "task": "album",
   "title": "Family album",
@@ -461,6 +543,53 @@
   ]
  },
  {
+  "section": "home",
+  "task": "petking",
+  "title": "My cat is a king",
+  "what": "Your pet as a king, a knight or on an old painting.",
+  "photo": true,
+  "questions": [
+   {
+    "id": "prole",
+    "type": "choice",
+    "label": "Who will your pet be?",
+    "options": [
+     "King",
+     "Knight",
+     "Old painting",
+     "Astronaut"
+    ]
+   },
+   {
+    "id": "pname",
+    "type": "text",
+    "label": "Pet’s name (optional)"
+   }
+  ]
+ },
+ {
+  "section": "home",
+  "task": "moon",
+  "title": "Me on the Moon",
+  "what": "You or a friend in a funny place.",
+  "photo": true,
+  "questions": [
+   {
+    "id": "mplace",
+    "type": "choice",
+    "label": "Where to?",
+    "options": [
+     "The Moon",
+     "Paris",
+     "Dinosaurs",
+     "Red carpet",
+     "Pyramids",
+     "Tropical island"
+    ]
+   }
+  ]
+ },
+ {
   "section": "kids",
   "task": "coloring",
   "title": "Coloring pages",
@@ -594,7 +723,7 @@
   ]
  },
  {
-  "section": "story",
+  "section": "kids",
   "task": "comic",
   "title": "Comic",
   "what": "One line — 6 pictures with lines. Redo any hero or picture.",
@@ -604,177 +733,6 @@
     "id": "idea",
     "type": "text",
     "label": "the idea in one line (or the joke/tale/poem)"
-   }
-  ]
- },
- {
-  "section": "story",
-  "task": "clip",
-  "title": "Cartoon",
-  "what": "One line or a whole text (a joke, a tale, a poem) — the scenes come alive with voices.",
-  "photo": false,
-  "questions": [
-   {
-    "id": "idea",
-    "type": "text",
-    "label": "the idea in one line (or the joke/tale/poem)"
-   }
-  ]
- },
- {
-  "section": "story",
-  "task": "tale",
-  "title": "Bedtime story",
-  "what": "Tell us the child’s name and what they love. We write a short story and draw every page.",
-  "photo": false,
-  "questions": [
-   {
-    "id": "idea",
-    "type": "text",
-    "label": "child name, age and what they love"
-   }
-  ]
- },
- {
-  "section": "story",
-  "task": "us",
-  "title": "Cartoon about us",
-  "what": "Your photos become cartoon heroes of an adventure, with voices.",
-  "photo": false,
-  "questions": [
-   {
-    "id": "idea",
-    "type": "text",
-    "label": "the idea in one line (or the joke/tale/poem)"
-   }
-  ]
- },
- {
-  "section": "fun",
-  "task": "meme",
-  "title": "Meme",
-  "what": "Pick a situation or write your own — get a picture with a caption.",
-  "photo": false,
-  "questions": [
-   {
-    "id": "situ",
-    "type": "choice",
-    "label": "Situation",
-    "options": [
-     "Monday",
-     "Payday",
-     "Mother-in-law visit",
-     "Diet"
-    ]
-   },
-   {
-    "id": "mtop",
-    "type": "text",
-    "label": "Top text"
-   },
-   {
-    "id": "mbottom",
-    "type": "text",
-    "label": "Bottom text"
-   }
-  ]
- },
- {
-  "section": "fun",
-  "task": "funcard",
-  "title": "Funny card for a friend",
-  "what": "A greeting with a friendly tease.",
-  "photo": false,
-  "questions": [
-   {
-    "id": "tease",
-    "type": "choice",
-    "label": "Which one?",
-    "options": [
-     "Getting old",
-     "Get well, lazybones",
-     "Official grump"
-    ]
-   }
-  ]
- },
- {
-  "section": "fun",
-  "task": "petking",
-  "title": "My cat is a king",
-  "what": "Your pet as a king, a knight or on an old painting.",
-  "photo": true,
-  "questions": [
-   {
-    "id": "prole",
-    "type": "choice",
-    "label": "Who will your pet be?",
-    "options": [
-     "King",
-     "Knight",
-     "Old painting",
-     "Astronaut"
-    ]
-   },
-   {
-    "id": "pname",
-    "type": "text",
-    "label": "Pet’s name (optional)"
-   }
-  ]
- },
- {
-  "section": "fun",
-  "task": "moon",
-  "title": "Me on the Moon",
-  "what": "You or a friend in a funny place.",
-  "photo": true,
-  "questions": [
-   {
-    "id": "mplace",
-    "type": "choice",
-    "label": "Where to?",
-    "options": [
-     "The Moon",
-     "Paris",
-     "Dinosaurs",
-     "Red carpet",
-     "Pyramids",
-     "Tropical island"
-    ]
-   }
-  ]
- },
- {
-  "section": "fun",
-  "task": "react",
-  "title": "Reaction GIF",
-  "what": "A short moving answer for the chat.",
-  "photo": false,
-  "questions": [
-   {
-    "id": "rphrase",
-    "type": "choice",
-    "label": "Reaction",
-    "options": [
-     "Wow!",
-     "LOL",
-     "Facepalm",
-     "Thank you!",
-     "OK!",
-     "No way!"
-    ]
-   },
-   {
-    "id": "rchar",
-    "type": "choice",
-    "label": "Who?",
-    "options": [
-     "Cat",
-     "Dog",
-     "Hamster",
-     "Owl"
-    ]
    }
   ]
  }
