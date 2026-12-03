@@ -42,8 +42,8 @@
  {
   "section": "greet",
   "task": "voice",
-  "title": "Video greeting with a voice",
-  "what": "A cat, a teddy bear or Santa says your greeting out loud — with the person’s name.",
+  "title": "Singing cat or teddy",
+  "what": "A cat, a teddy bear or Santa sings or says your greeting — with the person’s name. A short video.",
   "photo": false,
   "questions": [
    {
