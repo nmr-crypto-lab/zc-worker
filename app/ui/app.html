@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Wishly</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Caveat:wght@700&family=Playfair+Display:wght@700&family=Oswald:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@400;600;700;800;900&family=Caveat:wght@700&family=Playfair+Display:wght@700&family=Oswald:wght@700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f3f6fb;--card:#fff;--ink:#172033;--muted:#4a5568;--line:#e3e8f0;--chip:#cfd8e6;--acc:#c2410c;--acc-bg:#fde7d9;--cta:#c2410c;--ok:#15803d;--blue:#1d4ed8}
+:root{--bg:#f7f4ef;--card:#fff;--ink:#302b27;--muted:#6e6259;--line:#e9e0d5;--chip:#d9cdbf;--acc:#ad563a;--acc-bg:#f6e3da;--cta:#ad563a;--ok:#2f7a45;--blue:#1d4ed8;--soft:#eee5da;--shadow:0 3px 16px rgba(48,43,39,.06)}
 .th-memory{--bg:#f4f2ee;--acc:#5b21b6;--acc-bg:#ede9fe;--line:#e6e2da}
 .th-kids{--bg:#f5f3ff;--acc:#7c3aed;--acc-bg:#ede9fe}
 .th-fun{--bg:#fdf2f8;--acc:#db2777;--acc-bg:#fce7f3}
@@ -15,7 +15,7 @@
 .th-story{--bg:#f1f4f9;--acc:#1d4ed8;--acc-bg:#dbeafe}
 .th-adult{--cta:#db2777;--bg:#0f0d14;--card:#1a1622;--ink:#f4f1f8;--muted:#b9b1c6;--line:#2f2839;--chip:#3a3146;--acc:#db2777;--acc-bg:#3a1630}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;-webkit-text-size-adjust:100%}
 body.th-adult{background:#0f0d14}
 #app{max-width:480px;margin:0 auto;min-height:100vh;background:var(--bg);position:relative;padding-bottom:110px}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -332,6 +332,21 @@ svg.pip{cursor:pointer}
   .sheet{background:rgba(23,32,51,.25)}
   .sheet>div{position:fixed;right:28px;bottom:104px;max-width:420px;border-radius:22px;max-height:72vh;box-shadow:0 12px 40px rgba(23,32,51,.3)}
 }
+/* home (design handoff Dec 2026): Pip on top, six cards with 2-3 example works, then More */
+.wh-home{max-width:1200px;margin:0 auto;padding:0 16px 24px;box-sizing:border-box}
+.wh-hero{padding:14px 0 6px}.wh-hero .hstagew{display:flex;flex-direction:column;align-items:center;gap:6px;max-width:640px;margin:0 auto}
+.wh-col{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}.wh-col #hstage{max-width:none}
+.wh-ask{width:100%;gap:8px}.wh-ask .field{height:52px;font-size:17px;border-radius:14px}.wh-send{width:52px;height:52px;background:var(--cta);color:#fff;border-radius:14px;flex-shrink:0}
+@media (min-width:900px){.wh-hero{padding:24px 0 8px}.wh-hero .hstagew{flex-direction:row;align-items:center;gap:28px;max-width:860px;text-align:left}.wh-col{align-items:stretch}.wh-col #hstage{align-items:flex-start}}
+.wh-sec{margin-top:22px}.wh-h2{font-size:22px;font-weight:700;margin:0 0 12px;letter-spacing:-.2px}
+.wh-grid{display:grid;grid-template-columns:1fr;gap:14px}@media (min-width:640px){.wh-grid{grid-template-columns:1fr 1fr}}@media (min-width:1000px){.wh-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.wh-card{min-width:0;background:var(--card);border-radius:18px;box-shadow:var(--shadow);padding:14px 14px 16px;display:flex;flex-direction:column}
+.wh-head{display:flex;align-items:flex-start;gap:10px;width:100%;border:0;background:none;padding:0;text-align:left;color:inherit;cursor:pointer;min-height:48px}
+.wh-ht{flex-grow:1;min-width:0;display:flex;flex-direction:column;gap:4px}.wh-n{font-size:20px;font-weight:700;line-height:1.25}.wh-l{font-size:16px;line-height:1.4;color:var(--muted)}
+.wh-pv{display:flex;gap:8px;margin:12px -14px 0;padding:0 14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.wh-pv::-webkit-scrollbar{display:none}
+.wh-pv .ex{flex:0 0 42%;width:auto;height:auto;aspect-ratio:4/5;border:0;border-radius:12px;scroll-snap-align:start;background:var(--soft)}
+@media (min-width:640px){.wh-pv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;margin:12px 0 0;padding:0}.wh-pv .ex{width:100%}}
+.wh-more{display:grid;grid-template-columns:1fr;gap:10px}@media (min-width:640px){.wh-more{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -690,10 +705,10 @@ function pipEl(size, adult, mood) {
   const happy = mood === 'happy';
   let defs, body, eyes;
   if (!adult) {
-    defs = `<radialGradient id="pg${n}" cx="36%" cy="30%" r="75%"><stop offset="0" stop-color="#ffe2cf"/><stop offset=".55" stop-color="#ff9a6b"/><stop offset="1" stop-color="#f0643f"/></radialGradient>`;
-    body = `<path fill="url(#pg${n})" d="${A}">${morph}</path><ellipse cx="34" cy="26" rx="11" ry="6" fill="#fff" opacity=".35" transform="rotate(-24 34 26)"/>`;
-    eyes = happy ? `<path d="M33 50 q6 -8 12 0 M55 50 q6 -8 12 0" fill="none" stroke="#23182b" stroke-width="4.5" stroke-linecap="round"/>`
-      : `<ellipse class="eye" cx="39" cy="48" rx="4.6" ry="7.4" fill="#23182b" style="animation-delay:${d2}s"/><ellipse class="eye" cx="61" cy="48" rx="4.6" ry="7.4" fill="#23182b" style="animation-delay:${d2}s"/>`;
+    defs = `<radialGradient id="pg${n}" cx="36%" cy="30%" r="75%"><stop offset="0" stop-color="#ffdfbf"/><stop offset=".45" stop-color="#e9a477"/><stop offset="1" stop-color="#bd684c"/></radialGradient>`;
+    body = `<path fill="url(#pg${n})" d="${A}">${morph}</path>`;
+    eyes = happy ? `<path d="M33 50 q6 -8 12 0 M55 50 q6 -8 12 0" fill="none" stroke="#48302b" stroke-width="4.5" stroke-linecap="round"/>`
+      : `<ellipse class="eye" cx="39" cy="48" rx="4.6" ry="7.4" fill="#48302b" style="animation-delay:${d2}s"/><ellipse class="eye" cx="61" cy="48" rx="4.6" ry="7.4" fill="#48302b" style="animation-delay:${d2}s"/>`;
   } else {
     defs = `<radialGradient id="pg${n}" cx="40%" cy="28%" r="80%"><stop offset="0" stop-color="#4a2a5e"/><stop offset=".6" stop-color="#22142e"/><stop offset="1" stop-color="#120a19"/></radialGradient>
       <filter id="pf${n}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
@@ -771,15 +786,15 @@ function pipLive(size) {   // the same Pip as everywhere (a soft blob with eyes)
   const d = (-(performance.now() / 1000)).toFixed(2);
   const A = 'M50 8 C75 8 93 25 93 50 C93 76 75 92 50 92 C25 92 7 77 7 50 C7 24 25 8 50 8Z', B = 'M51 9 C77 10 94 28 92 52 C90 77 72 93 48 91 C24 89 8 73 9 48 C10 24 27 8 51 9Z', C = 'M49 7 C73 6 92 23 93 49 C94 75 77 93 51 93 C26 93 8 79 7 52 C6 26 24 8 49 7Z';
   return `<svg id="hpip" class="pip pl idle" width="${size}" height="${size}" viewBox="-6 -6 112 112" role="img" aria-label="Pip" style="--d:${d}s">
-  <defs><radialGradient id="plg" cx="36%" cy="30%" r="75%"><stop offset="0" stop-color="#ffe2cf"/><stop offset=".55" stop-color="#ff9a6b"/><stop offset="1" stop-color="#f0643f"/></radialGradient>
-    <radialGradient id="plw" cx="50%" cy="50%" r="50%"><stop offset=".55" stop-color="#ffb08a" stop-opacity=".55"/><stop offset="1" stop-color="#ffb08a" stop-opacity="0"/></radialGradient></defs>
+  <defs><radialGradient id="plg" cx="36%" cy="30%" r="75%"><stop offset="0" stop-color="#ffdfbf"/><stop offset=".45" stop-color="#e9a477"/><stop offset="1" stop-color="#bd684c"/></radialGradient>
+    <radialGradient id="plw" cx="50%" cy="50%" r="50%"><stop offset=".55" stop-color="#f2b896" stop-opacity=".35"/><stop offset="1" stop-color="#ffb08a" stop-opacity="0"/></radialGradient></defs>
   <circle class="glow" cx="50" cy="50" r="56" fill="url(#plw)"/>
   <ellipse class="shadow" cx="50" cy="100" rx="26" ry="3" fill="#000" opacity=".1"/>
   <g class="lean"><g class="body" style="animation-delay:${d}s">
     <path fill="url(#plg)" d="${A}"><animate attributeName="d" dur="7s" repeatCount="indefinite" values="${A};${B};${C};${A}" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1;.45 0 .55 1"/></path>
-    <ellipse cx="34" cy="26" rx="11" ry="6" fill="#fff" opacity=".35" transform="rotate(-24 34 26)"/>
-    <g class="eyes" style="animation-delay:${d}s"><g class="eo"><ellipse class="eye" cx="39" cy="48" rx="4.6" ry="7.4" fill="#23182b" style="animation-delay:${d}s"/><ellipse class="eye" cx="61" cy="48" rx="4.6" ry="7.4" fill="#23182b" style="animation-delay:${d}s"/></g>
-      <path class="eh" d="M33 50 q6 -8 12 0 M55 50 q6 -8 12 0" fill="none" stroke="#23182b" stroke-width="4.5" stroke-linecap="round"/></g>
+    
+    <g class="eyes" style="animation-delay:${d}s"><g class="eo"><ellipse class="eye" cx="39" cy="48" rx="4.6" ry="7.4" fill="#48302b" style="animation-delay:${d}s"/><ellipse class="eye" cx="61" cy="48" rx="4.6" ry="7.4" fill="#48302b" style="animation-delay:${d}s"/></g>
+      <path class="eh" d="M33 50 q6 -8 12 0 M55 50 q6 -8 12 0" fill="none" stroke="#48302b" stroke-width="4.5" stroke-linecap="round"/></g>
   </g></g></svg>`;
 }
 let pipMoodT = null, pipEyeT = null;
@@ -1415,19 +1430,21 @@ const HIDDEN_SECTIONS = ['biz', 'story'];   // biz: not offered for now; story/f
 function vHome() {
   const t = TT(); hStart();
   if (!S.projT || Date.now() - S.projT > 15000) { S.projT = Date.now(); setTimeout(projLoad, 0); }
-  return `${topBar()}<div class="split"><div class="side">
-  <div class="pad hstagew"><div class="pfloat">${pipLive(innerWidth >= 900 ? 190 : 150)}<div class="hpop" id="hpop"></div></div><div id="hstage">${hStage()}</div></div>
-  <div class="pad" style="padding-top:12px"><div class="row"><label class="sr" for="ask">${esc(t.tell)}</label><input id="ask" class="field" style="height:48px;font-size:16px" placeholder="${esc(L('Write to Pip…', 'Напишите Пипу…', 'Tulis ke Pip…'))}" data-enter="ask">
-    <button class="iconbtn" style="width:48px;height:48px;background:var(--cta);color:#fff;border-radius:14px;flex-shrink:0" data-act="ask" aria-label="${esc(L('Send', 'Отправить', 'Kirim'))}">${ICON.go}</button></div>
-  </div></div><div class="main">
+  const wide = innerWidth >= 900;
+  return `${topBar()}<div class="wh-home">
+  <section class="wh-hero"><div class="hstagew"><div class="pfloat">${pipLive(wide ? 128 : 104)}<div class="hpop" id="hpop"></div></div>
+    <div class="wh-col"><div id="hstage">${hStage()}</div>
+    <div class="row wh-ask"><label class="sr" for="ask">${esc(t.tell)}</label><input id="ask" class="field" placeholder="${esc(L('Write to Pip…', 'Напишите Пипу…', 'Tulis ke Pip…'))}" data-enter="ask">
+    <button class="iconbtn wh-send" data-act="ask" aria-label="${esc(L('Send', 'Отправить', 'Kirim'))}">${ICON.go}</button></div></div></div></section>
   ${(() => { const live = (S.projects || []).filter((k) => projState(k)[1] !== '#15803d').slice(0, 3);
-    return live.length ? `<div class="pad" style="padding-top:18px"><div class="h2" style="font-size:16px">${esc(L('In progress', 'В работе', 'Sedang dikerjakan'))}</div><div class="stack" style="margin-top:8px;gap:8px">${projCards(live)}</div></div>` : ''; })()}
-  <div class="pad hgrid" style="padding-top:18px">${CORE().map(([sec, task, tt, line]) => { const k = taskById(sec, task) || { ex: [] };
-    return `<div class="hpick"><button class="hhead" data-act="open" data-sec="${sec}" data-task="${task}"><span style="flex-grow:1;min-width:0;display:flex;flex-direction:column;gap:3px"><span style="font-size:20px;font-weight:900;line-height:1.15">${esc(tt)}</span><span style="font-size:15px;line-height:1.3;color:var(--muted)">${esc(line)}</span></span>${ICON.chev}</button>
-      <div class="hscroll hcx">${(k.ex || []).slice(0, 4).map((e) => `<button class="ex" data-act="open" data-sec="${sec}" data-task="${task}" aria-label="${esc(tt)}">${media(e)}</button>`).join('')}</div></div>`; }).join('')}</div>
-  <div class="pad" style="padding-top:22px"><div class="h2" style="font-size:17px">${esc(L('More', 'Ещё', 'Lainnya'))}</div></div>
-  <div class="pad stack" style="padding-top:8px;gap:10px">${SECTIONS().filter((s) => !HIDDEN_SECTIONS.includes(s.id)).map((s) => `<button class="intent" data-act="sec" data-sec="${s.id}"><span class="thumb" style="flex-basis:72px;width:72px;height:72px">${media(s.cover)}</span><span style="flex-grow:1;min-width:0;align-self:center;display:flex;flex-direction:column;gap:3px"><span style="font-size:18px;font-weight:900">${esc(s.t)}</span><span style="font-size:14px;line-height:1.3;color:var(--muted)">${esc(s.line || '')}</span></span>${ICON.chev}</button>`).join('')}</div>
-  ${footer()}</div></div>`;
+    return live.length ? `<section class="wh-sec"><h2 class="wh-h2">${esc(L('In progress', 'В работе', 'Sedang dikerjakan'))}</h2><div class="stack" style="gap:8px">${projCards(live)}</div></section>` : ''; })()}
+  <section class="wh-sec"><h2 class="wh-h2">${esc(L('What shall we make?', 'Что хотите сделать?', 'Mau membuat apa?'))}</h2>
+  <div class="wh-grid">${CORE().map(([sec, task, tt, line]) => { const k = taskById(sec, task) || { ex: [] };
+    return `<div class="wh-card"><button class="wh-head" data-act="open" data-sec="${sec}" data-task="${task}"><span class="wh-ht"><span class="wh-n">${esc(tt)}</span><span class="wh-l">${esc(line)}</span></span>${ICON.chev}</button>
+      <div class="wh-pv">${(k.ex || []).slice(0, 3).map((e) => `<button class="ex" data-act="open" data-sec="${sec}" data-task="${task}" aria-label="${esc(tt)}">${media(e)}</button>`).join('')}</div></div>`; }).join('')}</div></section>
+  <section class="wh-sec"><h2 class="wh-h2">${esc(L('More', 'Ещё', 'Lainnya'))}</h2>
+  <div class="wh-more">${SECTIONS().filter((s) => !HIDDEN_SECTIONS.includes(s.id)).map((s) => `<button class="intent" data-act="sec" data-sec="${s.id}"><span class="thumb" style="flex-basis:64px;width:64px;height:64px">${media(s.cover)}</span><span style="flex-grow:1;min-width:0;align-self:center;display:flex;flex-direction:column;gap:3px"><span style="font-size:18px;font-weight:700">${esc(s.t)}</span><span style="font-size:15px;line-height:1.35;color:var(--muted)">${esc(s.line || '')}</span></span>${ICON.chev}</button>`).join('')}</div></section>
+  ${footer()}</div>`;
 }
 function vSection() {
   const s = secById(S.sec), t = TT();
