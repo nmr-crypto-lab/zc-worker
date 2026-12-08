@@ -735,5 +735,47 @@
     "label": "the idea in one line (or the joke/tale/poem)"
    }
   ]
+ },
+ {
+  "section": "story",
+  "task": "clip",
+  "title": "Cartoon",
+  "what": "One line or a whole text (a joke, a tale, a poem) — the scenes come alive with voices.",
+  "photo": false,
+  "questions": [
+   {
+    "id": "idea",
+    "type": "text",
+    "label": "the idea in one line (or the joke/tale/poem)"
+   }
+  ]
+ },
+ {
+  "section": "story",
+  "task": "tale",
+  "title": "Bedtime story",
+  "what": "Tell us the child’s name and what they love. We write a short story and draw every page.",
+  "photo": false,
+  "questions": [
+   {
+    "id": "idea",
+    "type": "text",
+    "label": "child name, age and what they love"
+   }
+  ]
+ },
+ {
+  "section": "story",
+  "task": "us",
+  "title": "Cartoon about us",
+  "what": "Your photos become cartoon heroes of an adventure, with voices.",
+  "photo": false,
+  "questions": [
+   {
+    "id": "idea",
+    "type": "text",
+    "label": "the idea in one line (or the joke/tale/poem)"
+   }
+  ]
  }
 ]
