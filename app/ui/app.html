@@ -346,6 +346,7 @@ svg.pip{cursor:pointer}
 .wh-pv{display:flex;gap:8px;margin:12px -14px 0;padding:0 14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.wh-pv::-webkit-scrollbar{display:none}
 .wh-pv .ex{flex:0 0 42%;width:auto;height:auto;aspect-ratio:4/5;border:0;border-radius:12px;scroll-snap-align:start;background:var(--soft)}
 @media (min-width:640px){.wh-pv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;margin:12px 0 0;padding:0}.wh-pv .ex{width:100%}}
+.wh-pv .wh-empty{background:var(--soft);border:1.5px dashed var(--chip)}
 .wh-more{display:grid;grid-template-columns:1fr;gap:10px}@media (min-width:640px){.wh-more{grid-template-columns:1fr 1fr}}
 </style>
 </head>
@@ -1441,7 +1442,7 @@ function vHome() {
   <section class="wh-sec"><h2 class="wh-h2">${esc(L('What shall we make?', 'Что хотите сделать?', 'Mau membuat apa?'))}</h2>
   <div class="wh-grid">${CORE().map(([sec, task, tt, line]) => { const k = taskById(sec, task) || { ex: [] };
     return `<div class="wh-card"><button class="wh-head" data-act="open" data-sec="${sec}" data-task="${task}"><span class="wh-ht"><span class="wh-n">${esc(tt)}</span><span class="wh-l">${esc(line)}</span></span>${ICON.chev}</button>
-      <div class="wh-pv">${(k.ex || []).slice(0, 3).map((e) => `<button class="ex" data-act="open" data-sec="${sec}" data-task="${task}" aria-label="${esc(tt)}">${media(e)}</button>`).join('')}</div></div>`; }).join('')}</div></section>
+      <div class="wh-pv">${[0, 1, 2].map((i) => { const e = (k.ex || []).filter((x) => !('ph' in x)).at(i); return e ? `<button class="ex" data-act="open" data-sec="${sec}" data-task="${task}" aria-label="${esc(tt)}">${media(e)}</button>` : `<button class="ex wh-empty" data-act="open" data-sec="${sec}" data-task="${task}" aria-label="${esc(tt)}"></button>`; }).join('')}</div></div>`; }).join('')}</div></section>
   <section class="wh-sec"><h2 class="wh-h2">${esc(L('More', 'Ещё', 'Lainnya'))}</h2>
   <div class="wh-more">${SECTIONS().filter((s) => !HIDDEN_SECTIONS.includes(s.id)).map((s) => `<button class="intent" data-act="sec" data-sec="${s.id}"><span class="thumb" style="flex-basis:64px;width:64px;height:64px">${media(s.cover)}</span><span style="flex-grow:1;min-width:0;align-self:center;display:flex;flex-direction:column;gap:3px"><span style="font-size:18px;font-weight:700">${esc(s.t)}</span><span style="font-size:15px;line-height:1.35;color:var(--muted)">${esc(s.line || '')}</span></span>${ICON.chev}</button>`).join('')}</div></section>
   ${footer()}</div>`;
