@@ -346,6 +346,7 @@ svg.pip{cursor:pointer}
 .wh-pv{display:flex;gap:8px;margin:12px -14px 0;padding:0 14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.wh-pv::-webkit-scrollbar{display:none}
 .wh-pv .ex{flex:0 0 42%;width:auto;height:auto;aspect-ratio:4/5;border:0;border-radius:12px;scroll-snap-align:start;background:var(--soft)}
 @media (min-width:640px){.wh-pv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;margin:12px 0 0;padding:0}.wh-pv .ex{width:100%}}
+.ex{container-type:inline-size}.excap{position:absolute;left:5%;right:5%;text-align:center;color:#fff;font:900 clamp(11px,11cqw,34px)/1.1 Nunito,Inter,sans-serif;text-shadow:0 0 3px #111,0 0 3px #111,1px 1px 0 #111,-1px -1px 0 #111,1px -1px 0 #111,-1px 1px 0 #111;pointer-events:none;overflow-wrap:anywhere}.excap-top{top:5%}.excap-bottom{bottom:6%}.excap-middle{top:42%}
 .wh-pv .wh-empty{background:var(--soft);border:1.5px dashed var(--chip)}
 .wh-more{display:grid;grid-template-columns:1fr;gap:10px}@media (min-width:640px){.wh-more{grid-template-columns:1fr 1fr}}
 </style>
@@ -385,15 +386,36 @@ let toastT = 0;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2600); }
 
 /* ---------------- content: occasions, styles ---------------- */
+// each occasion = a character doing one small thing toward the viewer (the formula of the cards people actually forward);
+// scene -> the still, motion -> the loop; the caption is drawn over it, so the same loop works in every language
 const OCC = () => [
-  { id: 'morning', n: L('Good morning', 'Доброе утро', 'Selamat pagi'), cap: L('Good morning!', 'Доброе утро!', 'Selamat pagi!'), scene: 'a steaming cup of coffee on a sunny windowsill with flowers, morning light, steam rising, curtains moving in a gentle breeze', pos: 'bottom' },
-  { id: 'night', n: L('Good night', 'Спокойной ночи', 'Selamat malam'), cap: L('Good night!', 'Спокойной ночи!', 'Selamat malam!'), scene: 'a fluffy kitten sleeping on a knitted blanket by a window with the moon, warm lamp light, stars twinkling', pos: 'top' },
-  { id: 'bday', n: L('Birthday', 'День рождения', 'Ulang tahun'), cap: L('Happy birthday!', 'С днём рождения!', 'Selamat ulang tahun!'), scene: 'a birthday cake with lit candles flickering, colorful balloons and falling confetti, festive', pos: 'bottom' },
-  { id: 'thanks', n: L('Thank you', 'Спасибо', 'Terima kasih'), cap: L('Thank you!', 'Спасибо!', 'Terima kasih!'), scene: 'a bouquet of pink roses with sparkles, petals gently falling, soft pastel light', pos: 'bottom' },
-  { id: 'well', n: L('Get well soon', 'Выздоравливай', 'Cepat sembuh'), cap: L('Get well soon!', 'Выздоравливай!', 'Cepat sembuh!'), scene: 'a cup of hot tea with lemon and honey, a warm blanket and daisies, steam rising, soft morning light', pos: 'bottom' },
-  { id: 'miss', n: L('Miss you', 'Скучаю', 'Kangen'), cap: L('Miss you!', 'Скучаю!', 'Kangen kamu!'), scene: 'a red heart balloon floating over a park bench at sunset, autumn leaves drifting in the wind', pos: 'top' },
-  { id: 'weekend', n: L('Happy weekend', 'Хороших выходных', 'Selamat berakhir pekan'), cap: L('Happy weekend!', 'Хороших выходных!', 'Selamat berakhir pekan!'), scene: 'a hammock between palm trees on a tropical beach, waves rolling in, leaves swaying, sunny day', pos: 'top' },
-  { id: 'newyear', n: L('New Year', 'Новый год', 'Tahun Baru'), cap: L('Happy New Year!', 'С Новым годом!', 'Selamat Tahun Baru!'), scene: 'a cozy snowy village at night with a decorated fir tree, falling snow, warm glowing windows, fireworks in the sky', pos: 'top' }
+  { id: 'morning', bg: 'a steaming cup of coffee on a sunny windowsill with flowers, morning light', n: L('Good morning', 'Доброе утро', 'Selamat pagi'), cap: L('Good morning!', 'Доброе утро!', 'Selamat pagi!'), pos: 'top',
+    scene: 'cute 3D animated fluffy ginger kitten lying on a sunny windowsill, first morning sunrays, a steaming cup of coffee next to it, cozy plants, Pixar style, warm golden light',
+    motion: 'the kitten stretches sweetly, squints happily in the sunlight and reaches one paw toward the camera as if saying hello, steam rises from the coffee, its mouth stays closed, not talking' },
+  { id: 'night', bg: 'a cozy bedroom window with the moon and stars, warm lamp light', n: L('Good night', 'Спокойной ночи', 'Selamat malam'), cap: L('Good night!', 'Спокойной ночи!', 'Selamat malam!'), pos: 'bottom',
+    scene: 'cute 3D animated raccoon in striped blue pajamas sitting in a cozy bed next to a glowing bedside lamp, smiling crescent moon in the window, Pixar style, soft warm light',
+    motion: 'the raccoon yawns, stretches its paws, snuggles into the pillow and smiles sleepily, the moon twinkles, its mouth stays closed afterwards, not talking' },
+  { id: 'bday', bg: 'a birthday cake with lit candles, colorful balloons and confetti, festive', n: L('Birthday', 'День рождения', 'Ulang tahun'), cap: L('Happy birthday!', 'С днём рождения!', 'Selamat ulang tahun!'), pos: 'top',
+    scene: 'cute 3D animated teddy bear in a party hat at a table with a birthday cake with lit candles, colorful balloons, Pixar style, bright warm colors',
+    motion: 'the teddy bear claps its paws joyfully, candle flames flicker, colorful confetti falls softly, its mouth stays closed, not talking' },
+  { id: 'thanks', bg: 'a bouquet of pink roses with sparkles, soft pastel light', n: L('Thank you', 'Спасибо', 'Terima kasih'), cap: L('Thank you!', 'Спасибо!', 'Terima kasih!'), pos: 'top',
+    scene: 'photorealistic adorable beagle puppy holding a small bouquet of white daisies in its mouth, sitting on a sunny wooden porch, soft bokeh garden background',
+    motion: 'the puppy tilts its head, wags its tail and offers the flowers toward the camera, ears bouncing gently' },
+  { id: 'well', bg: 'a cup of hot tea with lemon and honey, a warm blanket and daisies, soft morning light', n: L('Get well soon', 'Выздоравливай', 'Cepat sembuh'), cap: L('Get well soon!', 'Выздоравливай!', 'Cepat sembuh!'), pos: 'bottom',
+    scene: 'cute 3D animated baby owl wrapped in a cozy plaid blanket holding a steaming cup of tea, sitting on a soft armchair by a window, Pixar style, warm comforting light',
+    motion: 'the owl gently blows on the hot tea, the steam swirls away, it blinks slowly and smiles with its beak closed, not talking' },
+  { id: 'miss', bg: 'a red heart balloon over a park bench at sunset, autumn leaves', n: L('Miss you', 'Скучаю', 'Kangen'), cap: L('Miss you!', 'Скучаю!', 'Kangen kamu!'), pos: 'bottom',
+    scene: 'cute 3D animated fluffy grey kitten peeking out from behind a wooden doorframe, holding a small red paper heart in its paws, big shy eyes, cozy home interior, Pixar style',
+    motion: 'the kitten slowly peeks out from behind the doorframe, shyly raises the red heart and blinks, then hides a little again, its mouth stays closed' },
+  { id: 'love', bg: 'soft pink hearts and rose petals, dreamy pastel light', n: L('Love you', 'Люблю', 'Sayang kamu'), cap: L('Love you!', 'Люблю тебя!', 'Sayang kamu!'), pos: 'bottom',
+    scene: 'cute 3D animated white bunny hugging a big soft red plush heart, small hearts floating around, pastel pink background, Pixar style',
+    motion: 'the bunny squeezes the big heart lovingly and sways side to side, little hearts float up and fade, its mouth stays closed' },
+  { id: 'weekend', bg: 'a hammock between palm trees on a tropical beach, sunny day', n: L('Happy weekend', 'Хороших выходных', 'Selamat berakhir pekan'), cap: L('Happy weekend!', 'Хороших выходных!', 'Selamat berakhir pekan!'), pos: 'top',
+    scene: 'cute 3D animated orange cat wearing sunglasses relaxing in a striped deck chair on a sunny beach with a glass of lemonade, palm leaves, blue sea, Pixar style, bright summer colors',
+    motion: 'the cat lazily raises the glass of lemonade toward the camera and gives a relaxed wave with the other paw, palm leaves sway, its mouth stays closed, not talking' },
+  { id: 'newyear', bg: 'a cozy snowy village at night with a decorated fir tree, warm glowing windows, fireworks', n: L('New Year', 'Новый год', 'Tahun Baru'), cap: L('Happy New Year!', 'С Новым годом!', 'Selamat Tahun Baru!'), pos: 'top',
+    scene: 'cute 3D animated penguin chick in a red knitted scarf holding a bright sparkler, snowy night, decorated Christmas tree with warm lights behind, Pixar style, festive',
+    motion: 'the penguin waves the sparkler happily, bright sparks fly, snowflakes fall gently, it bounces with joy, its mouth stays closed' }
 ];
 const WHO = () => [L('Mom', 'Маме', 'Ibu'), L('Family group', 'Семейный чат', 'Grup keluarga'), L('A friend', 'Другу', 'Teman'), L('Colleagues', 'Коллегам', 'Rekan kerja')];
 const MOOD = () => [
@@ -416,7 +438,7 @@ const TSTYLE_NAMES = () => ({ classic: L('Classic', 'Классика', 'Klasik'
 const NOTEXT = ', no text, no letters, no words, no watermark';
 const R = {
   gifcard: { kind: 'gif', qs: ['occ', 'who', 'text', 'mood'],
-    jobs: (a) => { const o = OCC()[a.occ || 0]; return [0, 1, 2].map(() => ({ family: 'gif', prompt: `${o.scene}, ${MOOD()[a.mood || 0].p}`, text: '', text_pos: o.pos })); },
+    jobs: (a) => { const o = OCC()[a.occ || 0]; return [0, 1, 2].map(() => ({ family: 'gif', prompt: `${o.scene}, ${MOOD()[a.mood || 0].p}`, motion: o.motion, text: '', text_pos: o.pos })); },
     layer: (a) => ({ text: textOf(a), style: 'classic', pos: OCC()[a.occ || 0].pos, size: 1 }) },
   piccard: { kind: 'pic', qs: ['occ', 'who', 'text', 'mood'], w: 1152, h: 1152,
     prompt: (a) => `beautiful greeting card illustration, ${OCC()[a.occ || 0].scene}, ${MOOD()[a.mood || 0].p}, leave empty space at the ${OCC()[a.occ || 0].pos === 'top' ? 'top' : 'bottom'}${NOTEXT}`,
@@ -464,7 +486,7 @@ const VIDEO_ETA = () => L('2 versions, about 3–6 minutes', '2 варианта
 Object.assign(R, {
   photocard: { kind: 'pic', ups: PHOTO_ONE, qs: ['occ', 'who', 'text', 'mood'], w: 1152, h: 1152,
     pip: () => L('Pick a photo where the face is clear. It goes on the card exactly as it is.', 'Выберите фото, где хорошо видно лицо. На открытку оно встанет как есть.', 'Pilih foto dengan wajah yang jelas. Fotonya dipasang apa adanya.'),
-    jobs: (a) => x3(() => ({ family: 'qwen_image21', prompt: `greeting card background, ${OCC()[a.occ || 0].scene}, ${MOOD()[a.mood || 0].p}, a large empty area in the center for a photo frame, decorative border${NOTEXT}`, width: 1152, height: 1152 })),
+    jobs: (a) => x3(() => ({ family: 'qwen_image21', prompt: `greeting card background, ${OCC()[a.occ || 0].bg}, ${MOOD()[a.mood || 0].p}, a large empty area in the center for a photo frame, decorative border${NOTEXT}`, width: 1152, height: 1152 })),
     layer: (a, u) => { const top = OCC()[a.occ || 0].pos === 'top'; return { text: textOf(a), style: 'script', pos: top ? 'top' : 'bottom', size: 1, photo: { path: u[0].path, shape: 'round', x: 50, y: top ? 57 : 42, w: 52 } }; } },
   memcard: { kind: 'pic', ups: PHOTO_ONE, qs: ['mname', 'myears', 'mwords', 'mbg'], w: 896, h: 1344,
     pip: () => L('A quiet card to remember. The photo stays exactly as it is.', 'Спокойная открытка на память. Фото останется как есть.', 'Kartu kenangan yang tenang. Fotonya tetap apa adanya.'),
@@ -513,7 +535,7 @@ Object.assign(R, {
   voice: { kind: 'video', qs: ['occ', 'vchar', 'vname', 'text'], server: 'voice', eta: () => L('2 versions, about 3–5 minutes', '2 варианта, примерно 3–5 минут', '2 versi, sekitar 3–5 menit'),
     pip: () => L('Pick who says it and the name — the character says your greeting out loud.', 'Выберите, кто скажет, и имя — персонаж произнесёт поздравление вслух.', 'Pilih siapa yang bicara dan namanya — tokohnya mengucapkan salam Anda.'),
     payload: (a) => { const o = OCC()[a.occ || 0], nm = (a.vname || '').trim();
-      return { char: VCHAR()[a.vchar || 0][0], scene: o.scene, lang: S.lang, n: 2, text: a.textOwn || (nm ? o.cap.replace(/!$/, '') + ', ' + nm + '!' : o.cap) }; } },
+      return { char: VCHAR()[a.vchar || 0][0], scene: o.bg, lang: S.lang, n: 2, text: a.textOwn || (nm ? o.cap.replace(/!$/, '') + ', ' + nm + '!' : o.cap) }; } },
   avatar: { kind: 'pic', qs: ['adesc', 'astyle'], upsOpt: () => [{ l: L('Your photo (optional)', 'Ваше фото (необязательно)', 'Foto Anda (opsional)') }],
     pip: () => L('With a photo it looks like you; without one — describe who to draw.', 'С фото будет похоже на вас; без фото — опишите, кого нарисовать.', 'Dengan foto mirip Anda; tanpa foto — jelaskan siapa yang digambar.'),
     jobs: (a, u) => { const st = ['a 3D animated cartoon movie character', 'an anime character', 'a comic book character with bold ink lines', 'a cute chibi character', 'a soft watercolor portrait', 'a pixel art character'][a.astyle || 0];
@@ -607,6 +629,8 @@ const Q = {
 const X = (n) => '/ui/ex/' + n;
 const V = (n) => ({ v: X(n + '.mp4'), p: X(n + '.jpg') });
 const I = (n) => ({ i: X(n + '.jpg') });
+// a greeting loop kept without words; the page writes the occasion's caption over it in the interface language
+const VC = (n, occ, pos) => ({ v: X(n + '_clean.mp4'), p: X(n + '_clean.jpg'), occ, pos });
 const P = (label, bg) => ({ ph: label, bg: bg || '#94a3b8' });
 function SECTIONS() {
   return [
@@ -614,7 +638,7 @@ function SECTIONS() {
       line: L('A singing cat or teddy, cards, invitations, something funny for a friend', 'Поющий кот или мишка, открытки, приглашения, смешное для друга', 'Kucing/beruang bernyanyi, kartu, undangan, yang lucu untuk teman'),
       sub: L('Pick what you want to send. You choose the words, we make 3 versions.', 'Выберите, что хотите отправить. Слова выбираете вы, мы делаем 3 варианта.', 'Pilih yang ingin dikirim. Kata-katanya Anda pilih, kami buat 3 versi.'),
       tasks: [
-        { id: 'gifcard', t: L('Moving card', 'Живая открытка', 'Kartu bergerak'), tag: L('popular', 'популярное', 'populer'), line: L('A short looping picture with your words. Perfect for WhatsApp.', 'Короткая живая картинка с вашей надписью. Идеально для WhatsApp.', 'Gambar bergerak pendek dengan tulisan Anda. Pas untuk WhatsApp.'), ex: [V('card_morning'), V('card_birthday'), V('card_night'), V('card_newyear'), V('card_thanks'), V('card_miss'), V('card_love'), V('card_weekend'), V('card_getwell')], r: 'gifcard' },
+        { id: 'gifcard', t: L('Moving card', 'Живая открытка', 'Kartu bergerak'), tag: L('popular', 'популярное', 'populer'), line: L('A short looping picture with your words. Perfect for WhatsApp.', 'Короткая живая картинка с вашей надписью. Идеально для WhatsApp.', 'Gambar bergerak pendek dengan tulisan Anda. Pas untuk WhatsApp.'), ex: [VC('card_morning', 'morning', 'top'), VC('card_birthday', 'bday', 'top'), VC('card_night', 'night', 'bottom'), VC('card_newyear', 'newyear', 'top'), VC('card_thanks', 'thanks', 'top'), VC('card_miss', 'miss', 'bottom'), VC('card_love', 'love', 'bottom'), VC('card_weekend', 'weekend', 'top'), VC('card_getwell', 'well', 'bottom')], r: 'gifcard' },
         { id: 'voice', t: L('Singing cat or teddy', 'Поющий кот или мишка', 'Kucing atau beruang bernyanyi'), tag: L('new', 'новое', 'baru'), line: L('A cat, a teddy bear or Santa sings or says your greeting — with the person’s name. A short video.', 'Кот, мишка или Дед Мороз поёт или говорит ваше поздравление — с именем человека. Короткое видео.', 'Kucing, beruang atau Sinterklas mengucapkan salam Anda — dengan nama orangnya.'), ex: [P(L('Cat sings “Happy birthday, Anna!”', 'Кот поёт «С днём рождения, Аня!»', 'Kucing menyanyi untuk Anna'), '#db2777'), P(L('Santa: “Happy New Year, Misha!”', 'Дед Мороз: «С Новым годом, Миша!»', 'Sinterklas untuk Misha'), '#b91c1c')], r: 'voice' },
         { id: 'piccard', t: L('Picture card', 'Открытка-картинка', 'Kartu gambar'), line: L('A beautiful still card. Change the words any time — no waiting.', 'Красивая открытка. Надпись меняется в любой момент — без ожидания.', 'Kartu cantik. Tulisan bisa diganti kapan saja — tanpa menunggu.'), ex: [P(L('Roses and “For my dearest mom”', 'Розы и «Любимой маме»', 'Mawar dan “Untuk ibu tersayang”'), '#be185d'), P(L('Snowy village “Happy New Year”', 'Зимняя деревня «С Новым годом»', 'Desa bersalju'), '#1d4ed8')], r: 'piccard' },
         { id: 'invite', t: L('Invitation', 'Приглашение', 'Undangan'), line: L('Birthday, wedding or party — with date, time and place on the card.', 'День рождения, свадьба или праздник — с датой, временем и местом.', 'Ulang tahun, pernikahan atau pesta — dengan tanggal, jam dan tempat.'), ex: [I('invite')], r: 'invite' },
@@ -757,7 +781,7 @@ function footer(adult) {
 }
 function media(m, cls) {
   if (!m) return '';
-  if (m.v) return `<video src="${m.v}" poster="${m.p || ''}" autoplay muted loop playsinline></video>`;
+  if (m.v) return `<video src="${m.v}" poster="${m.p || ''}" autoplay muted loop playsinline></video>${m.occ ? `<span class="excap excap-${m.pos || 'bottom'}">${esc((OCC().find((o) => o.id === m.occ) || {}).cap || '')}</span>` : ''}`;
   if (m.i) return `<img src="${m.i}" alt="" loading="lazy">`;
   if (m.photo) return `<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:${m.bg}">${ICON.photo}</span>`;
   if (m.fun) return `<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:${m.bg};color:#fff;font-size:40px;font-weight:900">:D</span>`;
@@ -1442,7 +1466,7 @@ function vHome() {
   <section class="wh-sec"><h2 class="wh-h2">${esc(L('What shall we make?', 'Что хотите сделать?', 'Mau membuat apa?'))}</h2>
   <div class="wh-grid">${CORE().map(([sec, task, tt, line]) => { const k = taskById(sec, task) || { ex: [] };
     return `<div class="wh-card"><button class="wh-head" data-act="open" data-sec="${sec}" data-task="${task}"><span class="wh-ht"><span class="wh-n">${esc(tt)}</span><span class="wh-l">${esc(line)}</span></span>${ICON.chev}</button>
-      <div class="wh-pv">${[0, 1, 2].map((i) => { const e = (k.ex || []).filter((x) => !('ph' in x)).at(i); return e ? `<button class="ex" data-act="open" data-sec="${sec}" data-task="${task}" aria-label="${esc(tt)}">${media(e)}</button>` : `<button class="ex wh-empty" data-act="open" data-sec="${sec}" data-task="${task}" aria-label="${esc(tt)}"></button>`; }).join('')}</div></div>`; }).join('')}</div></section>
+      <div class="wh-pv">${[0, 1, 2].map((i) => { const e = (k.ex || []).filter((x) => !('ph' in x)).at(i); return e ? `<button class="ex" data-act="open" data-sec="${sec}" data-task="${task}" data-occ="${e.occ || ''}" aria-label="${esc(tt)}">${media(e)}</button>` : `<button class="ex wh-empty" data-act="open" data-sec="${sec}" data-task="${task}" aria-label="${esc(tt)}"></button>`; }).join('')}</div></div>`; }).join('')}</div></section>
   <section class="wh-sec"><h2 class="wh-h2">${esc(L('More', 'Ещё', 'Lainnya'))}</h2>
   <div class="wh-more">${SECTIONS().filter((s) => !HIDDEN_SECTIONS.includes(s.id)).map((s) => `<button class="intent" data-act="sec" data-sec="${s.id}"><span class="thumb" style="flex-basis:64px;width:64px;height:64px">${media(s.cover)}</span><span style="flex-grow:1;min-width:0;align-self:center;display:flex;flex-direction:column;gap:3px"><span style="font-size:18px;font-weight:700">${esc(s.t)}</span><span style="font-size:15px;line-height:1.35;color:var(--muted)">${esc(s.line || '')}</span></span>${ICON.chev}</button>`).join('')}</div></section>
   ${footer()}</div>`;
@@ -1456,7 +1480,7 @@ function vSection() {
       <div class="row" style="flex-wrap:wrap;gap:6px"><span style="font-size:19px;font-weight:900;line-height:1.2">${esc(k.t)}</span>
       ${k.tag ? `<span class="pill ${k.soon ? 'grey' : ''}">${esc(k.tag)}</span>` : ''}${k.upload ? `<span class="pill grey">${esc(L('photo', 'фото', 'foto'))}</span>` : ''}</div>
       <div class="small" style="font-size:14px;margin-top:3px">${esc(k.line)}</div>
-      <div class="hscroll">${k.ex.map((e) => `<button class="ex" data-act="open" data-sec="${s.id}" data-task="${k.id}" aria-label="${esc(k.t)}">${media(e)}</button>`).join('')}</div>
+      <div class="hscroll">${k.ex.map((e) => `<button class="ex" data-act="open" data-sec="${s.id}" data-task="${k.id}" data-occ="${e.occ || ''}" aria-label="${esc(k.t)}">${media(e)}</button>`).join('')}</div>
       <div style="margin-top:12px" class="stack">${k.upload ? `<button class="btn" data-act="open" data-sec="${s.id}" data-task="${k.id}">${ICON.up} ${esc(t.upload)}</button>` :
         k.soon ? `<button class="btn2" data-act="soon">${esc(k.t)} — ${esc(t.soon)}</button>` :
         `<button class="btn" data-act="open" data-sec="${s.id}" data-task="${k.id}">${esc(t.make)}: ${esc(k.t.toLowerCase())}</button>${k.alsoUpload ? `<button class="btn2" data-act="open" data-sec="${s.id}" data-task="${k.id}">${ICON.up} ${esc(L('From a photo', 'По фото', 'Dari foto'))}</button>` : ''}`}</div>
@@ -2660,7 +2684,7 @@ document.addEventListener('click', async (e) => {
     case 'back': back(); break;
     case 'home': go('home', { sec: null }); break;
     case 'sec': go('section', { sec: d.sec }); break;
-    case 'open': e.preventDefault(); openTask(d.sec, d.task); break;
+    case 'open': { e.preventDefault(); openTask(d.sec, d.task); const oi = d.occ ? OCC().findIndex((o) => o.id === d.occ) : -1; if (oi >= 0 && S.screen === 'flow') { S.ans.occ = oi; render.keep = true; render(); } break; }
     case 'soon': toast(TT().soonMsg); break;
     case 'uploadSoon': toast(TT().uploadSoon); break;
     case 'upDel': { const k = taskById(S.sec, S.task), r = R[k.r]; if (r.multi) S.ups.splice(+d.v, 1); else S.ups[+d.v] = null; render.keep = true; render(); break; }
