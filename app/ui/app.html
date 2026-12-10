@@ -344,7 +344,7 @@ svg.pip{cursor:pointer}
 .wh-head{display:flex;align-items:flex-start;gap:10px;width:100%;border:0;background:none;padding:0;text-align:left;color:inherit;cursor:pointer;min-height:48px}
 .wh-ht{flex-grow:1;min-width:0;display:flex;flex-direction:column;gap:4px}.wh-n{font-size:20px;font-weight:700;line-height:1.25}.wh-l{font-size:16px;line-height:1.4;color:var(--muted)}
 .wh-pv{display:flex;gap:8px;margin:12px -14px 0;padding:0 14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.wh-pv::-webkit-scrollbar{display:none}
-.wh-pv .ex{flex:0 0 42%;width:auto;height:auto;aspect-ratio:4/5;border:0;border-radius:12px;scroll-snap-align:start;background:var(--soft)}
+.wh-pv .ex{flex:0 0 42%;width:auto;height:auto;aspect-ratio:4/5;border:0;border-radius:12px;scroll-snap-align:center;background:var(--soft)}
 @media (min-width:640px){.wh-pv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;margin:12px 0 0;padding:0}.wh-pv .ex{width:100%}}
 .ex{container-type:inline-size}.excap{position:absolute;left:5%;right:5%;text-align:center;color:#fff;font:900 clamp(11px,11cqw,34px)/1.1 Nunito,Inter,sans-serif;text-shadow:0 0 3px #111,0 0 3px #111,1px 1px 0 #111,-1px -1px 0 #111,1px -1px 0 #111,-1px 1px 0 #111;pointer-events:none;overflow-wrap:anywhere}.excap-top{top:5%}.excap-bottom{bottom:6%}.excap-middle{top:42%}
 .wh-pv .wh-empty{background:var(--soft);border:1.5px dashed var(--chip)}
@@ -2841,7 +2841,13 @@ render();
   let t = 0;
   const pick = () => {
     t = 0; const mid = innerHeight / 2; let best = null, bd = 1e9;
-    document.querySelectorAll('video.hv').forEach((v) => { const r = v.getBoundingClientRect(); if (r.width < 40 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) return; const d = Math.abs((r.top + r.bottom) / 2 - mid); if (d < bd) { bd = d; best = v; } });
+    document.querySelectorAll('video.hv').forEach((v) => {
+      const r = v.getBoundingClientRect(); if (r.width < 40 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) return;
+      // nearest row to the middle of the screen; inside a row the swipe position picks the tile: start = first, end = last, between = in proportion
+      const row = v.closest('.wh-pv, .hscroll'), tiles = row ? [...row.children] : [], i = tiles.indexOf(v.closest('.ex'));
+      const max = row ? row.scrollWidth - row.clientWidth : 0, want = max > 2 ? Math.round(row.scrollLeft / max * (tiles.length - 1)) : 0;
+      const d = Math.abs((r.top + r.bottom) / 2 - mid) + (max > 2 ? (i === want ? 0 : 500) : i * 5);
+      if (d < bd) { bd = d; best = v; } });
     document.querySelectorAll('video.hv').forEach((v) => { if (v !== best) stop(v); });
     if (best && best.paused) best.play().catch(() => {});
   };
