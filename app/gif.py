@@ -147,7 +147,10 @@ def make(inp, job_id, progress=None, cancel=None):
         f"{prompt}. Gentle, smooth looping motion, cinemagraph, the camera does not move, soft natural movement"
     if prompt_bad(motion):
         raise ValueError("prompt refused: content involving minors is not allowed")
-    wf2 = T.build("wan22_i2v", image=name, end_image=name, mp4=True, prompt=motion, seed=seed, loras={},
+    # loop=False: the action may end somewhere else (a curtain pulled open); the default is a seamless loop
+    loop = inp.get("loop") is not False
+    wf2 = T.build("wan22_i2v", image=name, end_image=name if loop else None, mp4=True, prompt=motion, seed=seed, loras={},
+                  negative="static, blurry, distorted, low quality, talking, speaking, mouth moving, lip movement, mumbling",
                   width=SIDE, height=SIDE, length=LENGTH, prefix=f"{work}_loop")
     kept2, info2 = zc.run(wf2, {"job": job_id, "family": "gif", "step": "loop", "seed": seed},
                           progress=stage("2/2 animation"), cancel=cancel)
