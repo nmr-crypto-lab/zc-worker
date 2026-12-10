@@ -1586,7 +1586,8 @@ def _cache_want():
     try:
         run = [JOBS[k]["input"].get("family") for k in ORDER if JOBS[k]["status"] == "running"]
         que = [JOBS[k]["input"].get("family") for k in ORDER if JOBS[k]["status"] == "queued"]
-        fams = list(dict.fromkeys(f for f in run + que if f))
+        uses = {"gif": ["qwen_image21", "wan22_i2v"]}      # pipelines made of other families' models
+        fams = list(dict.fromkeys(g for f in run + que if f for g in uses.get(f, [f])))
         json.dump(fams, open(os.path.join(P.LOGS, "cache_want.json"), "w"))
     except Exception:
         pass
