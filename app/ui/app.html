@@ -781,7 +781,7 @@ function footer(adult) {
 }
 function media(m, cls) {
   if (!m) return '';
-  if (m.v) return `<video src="${m.v}" poster="${m.p || ''}" autoplay muted loop playsinline></video>${m.occ ? `<span class="excap excap-${m.pos || 'bottom'}">${esc((OCC().find((o) => o.id === m.occ) || {}).cap || '')}</span>` : ''}`;
+  if (m.v) return `<video class="hv" src="${m.v}" poster="${m.p || ''}" preload="none" muted loop playsinline></video>${m.occ ? `<span class="excap excap-${m.pos || 'bottom'}">${esc((OCC().find((o) => o.id === m.occ) || {}).cap || '')}</span>` : ''}`;
   if (m.i) return `<img src="${m.i}" alt="" loading="lazy">`;
   if (m.photo) return `<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:${m.bg}">${ICON.photo}</span>`;
   if (m.fun) return `<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:${m.bg};color:#fff;font-size:40px;font-weight:900">:D</span>`;
@@ -2505,7 +2505,7 @@ function render() {
   const sy = window.scrollY, keepScroll = render.keep; render.keep = false;
   $('#app').innerHTML = h;
   window.scrollTo(0, keepScroll ? sy : 0);
-  document.querySelectorAll('video').forEach((v) => { v.muted = true; const p = v.play(); if (p && p.catch) p.catch(() => {}); });
+  document.querySelectorAll('video:not(.hv)').forEach((v) => { v.muted = true; const p = v.play(); if (p && p.catch) p.catch(() => {}); });   // example videos (.hv) wait for a hover / the middle of the screen
   const m = $('#msgs'); if (m) m.scrollTop = m.scrollHeight;
   const movieOn = S.screen === 'studio' && S.studio.tab === 'movie';
   if (movieOn || movieLoaded || !$('#movie').hidden) studioMovie(movieOn);
@@ -2827,6 +2827,29 @@ document.addEventListener('keydown', (e) => {
 });
 history.replaceState({ s: 'home' }, '');
 render();
+
+/* example videos stand still (their poster) so a page full of examples is calm:
+   with a mouse one plays while the pointer is over it; on touch screens only the one nearest the middle of the screen plays */
+(() => {
+  const hover = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const stop = (v) => { if (!v.paused) v.pause(); };
+  if (hover) {
+    document.addEventListener('pointerover', (e) => { const v = e.target.closest && e.target.closest('.ex, .thumb') && e.target.closest('.ex, .thumb').querySelector('video.hv'); if (v) v.play().catch(() => {}); });
+    document.addEventListener('pointerout', (e) => { const box = e.target.closest && e.target.closest('.ex, .thumb'); if (!box || box.contains(e.relatedTarget)) return; const v = box.querySelector('video.hv'); if (v) { stop(v); v.currentTime = 0; } });
+    return;
+  }
+  let t = 0;
+  const pick = () => {
+    t = 0; const mid = innerHeight / 2; let best = null, bd = 1e9;
+    document.querySelectorAll('video.hv').forEach((v) => { const r = v.getBoundingClientRect(); if (r.width < 40 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) return; const d = Math.abs((r.top + r.bottom) / 2 - mid); if (d < bd) { bd = d; best = v; } });
+    document.querySelectorAll('video.hv').forEach((v) => { if (v !== best) stop(v); });
+    if (best && best.paused) best.play().catch(() => {});
+  };
+  const soon = () => { if (!t) t = setTimeout(pick, 250); };
+  addEventListener('scroll', soon, { passive: true, capture: true });
+  addEventListener('resize', soon);
+  new MutationObserver(soon).observe(document.body, { childList: true, subtree: true });
+})();
 </script>
 </body>
 </html>
