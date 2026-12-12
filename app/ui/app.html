@@ -333,6 +333,25 @@ svg.pip{cursor:pointer}
   .sheet{background:rgba(23,32,51,.25)}
   .sheet>div{position:fixed;right:28px;bottom:104px;max-width:420px;border-radius:22px;max-height:72vh;box-shadow:0 12px 40px rgba(23,32,51,.3)}
 }
+.wt-grid{display:grid;gap:14px 12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:900px){.wt-6{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 18px}.wt-5{grid-template-columns:repeat(5,minmax(0,1fr));gap:18px 14px}.wt-4{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 14px}}
+.wt{display:flex;flex-direction:column;gap:8px;border:0;background:none;padding:0;text-align:left;color:inherit;min-width:0}
+.wt .wt-m{width:100%;height:auto;aspect-ratio:4/5;border-radius:16px;box-shadow:var(--shadow);transition:transform .2s,box-shadow .2s}
+.wt-6 .wt-m{aspect-ratio:1/1}
+.wt-none{background:var(--soft)!important}
+.wt-n{font-size:16px;font-weight:700;line-height:1.25;min-height:2.5em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.wt-s .wt-m{aspect-ratio:16/10}.wt-s .wt-n{min-height:0;-webkit-line-clamp:1}
+@media (min-width:900px){.wt-n{font-size:18px;min-height:0;-webkit-line-clamp:1;white-space:nowrap;text-overflow:ellipsis;display:block}.wt:hover .wt-m{transform:translateY(-3px);box-shadow:0 10px 26px rgba(48,43,39,.14)}}
+@media (min-width:900px){.wt-6 .wt-m{aspect-ratio:4/3}.wt-5 .wt-n{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;min-height:2.5em;font-size:17px}}
+@media (max-width:899px){.wt-5 .wt-m{aspect-ratio:1/1}.wt-5>.wt:last-child{grid-column:span 2}.wt-5>.wt:last-child .wt-m{aspect-ratio:2/1}.wt-5>.wt:last-child .wt-n{min-height:0}.wt-s .wt-n{-webkit-line-clamp:2;min-height:2.5em}}
+.wt-hero{display:flex;flex-direction:column;gap:14px;background:var(--card);border-radius:22px;box-shadow:var(--shadow);padding:18px;margin-bottom:22px}
+.wt-hl{display:flex;flex-direction:column;align-items:flex-start;gap:6px;border:0;background:none;padding:0;text-align:left;color:inherit}
+.wt-hn{font-size:26px;font-weight:800;letter-spacing:-.3px}.wt-hs{font-size:16px;color:var(--muted)}
+.wt-hb{display:none}
+.wt-hx{display:flex;gap:10px;overflow-x:auto;margin:0 -18px;padding:0 18px;scroll-snap-type:x mandatory;scrollbar-width:none}.wt-hx::-webkit-scrollbar{display:none}
+.wt-hx .ex{flex:0 0 42%;width:auto;height:auto;aspect-ratio:4/5;border:0;border-radius:14px;scroll-snap-align:center}
+@media (min-width:900px){.wt-hero{flex-direction:row;align-items:center;gap:28px;padding:22px 22px 22px 32px}.wt-hl{flex:0 0 250px;gap:10px}.wt-hn{font-size:32px}.wt-hb{display:flex;align-items:center;justify-content:center;width:auto;margin-top:10px;padding:0 22px}
+  .wt-hx{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible;margin:0;padding:0}.wt-hx .ex{width:100%}}
 /* moving-card page */
 @media (max-width:899px){#app:has(.cta-bar) .fab{bottom:calc(100px + env(safe-area-inset-bottom,0px))}}
 .kc .sub{margin-bottom:4px}
@@ -948,8 +967,8 @@ function hStart() {
   const hist = LS.get('hist', []), last = hist[0] && taskById(hist[0].sec, hist[0].task), d = new Date(), wd = d.getDay(), hr = d.getHours();
   const hi = hr < 11 ? L('Good morning!', 'Доброе утро!', 'Selamat pagi!') : hr < 18 ? L('Hi!', 'Привет!', 'Hai!') : L('Good evening!', 'Добрый вечер!', 'Selamat malam!');
   const hint = wd === 5 || wd === 6 ? [L('“Happy weekend” to the family', '«Хороших выходных» семье', '“Selamat akhir pekan” ke keluarga'), 'quick:1:6'] : hr < 11 ? [L('“Good morning” to mom', '«Доброе утро» маме', '“Selamat pagi” ke ibu'), 'quick:0:0'] : null;
-  const opts = last ? [[L('Another ', 'Ещё ', 'Lagi ') + last.t.toLowerCase(), 'again']] : [];
-  if (hint) opts.push(hint);
+  const opts = [];
+  S.askHint = hint ? hint[0] : '';
   hPip({ t: last ? `${hi} ${L('What shall we make today? Tap below or just write to me.', 'Что сегодня сделаем? Нажмите ниже или просто напишите мне.', 'Mau bikin apa hari ini? Ketuk di bawah atau tulis saja.')}`
     : `${hi} ${L('I’m Pip. What shall we make? Tap below or just write to me.', 'Я Пип. Что сделаем? Нажмите ниже или просто напишите мне.', 'Aku Pip. Mau bikin apa? Ketuk di bawah atau tulis saja.')}`, opts });
 }
@@ -1501,6 +1520,25 @@ const CORE = () => [   // six concrete things, ordered by how often people need 
   ['memory', 'album', L('Family album', 'Семейный альбом', 'Album keluarga'), L('A book of living photos — to share or print', 'Книга из живых фото — показать родне или напечатать', 'Buku foto hidup — untuk dibagikan atau dicetak')],
   ['story', 'clip', L('A film from your script', 'Фильм по вашему сценарию', 'Film dari skenario Anda'), L('An idea, a joke or a whole text — the scenes come alive with voices', 'Идея, анекдот или целый текст — сцены оживают с голосами', 'Ide, lelucon atau teks utuh — adegan hidup bersuara')]];
 const HIDDEN_SECTIONS = ['biz', 'story'];   // biz: not offered for now; story/fun: their tasks live on the home cards and in the other blocks
+/* home tiles (Dec 12 mockups): one cover per thing, title only, a hard grid so nothing can drift.
+   ?hv=b: the moving card is a big tile across the width, the other five smaller under it */
+const HV = new URLSearchParams(location.search).get('hv') === 'b' ? 'b' : 'a';
+const cover = (k) => (k && k.ex || []).filter((x) => !('ph' in x))[0] || null;
+function wTile(sec, task, title, m, cls) {
+  return `<button class="wt ${cls || ''}" data-act="open" data-sec="${sec}" data-task="${task}" data-occ="${(m && m.occ) || ''}"><span class="ex wt-m ${m ? '' : 'wt-none'}">${m ? media(m) : ''}</span><span class="wt-n">${esc(title)}</span></button>`;
+}
+function homeTiles() {
+  const core = CORE().map(([sec, task, tt]) => [sec, task, tt, taskById(sec, task)]);
+  let top;
+  if (HV === 'b') {
+    const [sec, task, tt, k] = core[0], ex = (k.ex || []).filter((x) => !('ph' in x)).slice(0, 4);
+    top = `<div class="wt-hero"><button class="wt-hl" data-act="open" data-sec="${sec}" data-task="${task}"><span class="wt-hn">${esc(tt)}</span><span class="wt-hs">${esc(L('For a birthday, a holiday or just because', 'На день рождения, праздник или просто так', 'Ulang tahun, hari raya atau tanpa alasan'))}</span><span class="btn wt-hb">${esc(L('Make a card', 'Сделать открытку', 'Buat kartu'))}</span></button>
+      <div class="wt-hx">${ex.map((e) => `<button class="ex wt-m" data-act="open" data-sec="${sec}" data-task="${task}" data-occ="${e.occ || ''}" aria-label="${esc(tt)}">${media(e)}</button>`).join('')}</div></div>
+      <div class="wt-grid wt-5">${core.slice(1).map(([s2, t2, n2, k2]) => wTile(s2, t2, n2, cover(k2))).join('')}</div>`;
+  } else top = `<div class="wt-grid wt-6">${core.map(([s2, t2, n2, k2]) => wTile(s2, t2, n2, cover(k2))).join('')}</div>`;
+  const more = SECTIONS().filter((x) => !HIDDEN_SECTIONS.includes(x.id)).map((x) => `<button class="wt wt-s" data-act="sec" data-sec="${x.id}"><span class="ex wt-m">${media(x.cover)}</span><span class="wt-n">${esc(x.t)}</span></button>`).join('');
+  return `<section class="wh-sec">${top}</section><section class="wh-sec"><h2 class="wh-h2">${esc(L('More', 'Ещё', 'Lainnya'))}</h2><div class="wt-grid wt-4">${more}</div></section>`;
+}
 function vHome() {
   const t = TT(); hStart();
   if (!S.projT || Date.now() - S.projT > 15000) { S.projT = Date.now(); setTimeout(projLoad, 0); }
@@ -1508,16 +1546,11 @@ function vHome() {
   return `${topBar()}<div class="wh-home">
   <section class="wh-hero"><div class="hstagew"><div class="pfloat">${pipLive(wide ? 128 : 104)}<div class="hpop" id="hpop"></div></div>
     <div class="wh-col"><div id="hstage">${hStage()}</div>
-    <div class="row wh-ask"><label class="sr" for="ask">${esc(t.tell)}</label><input id="ask" class="field" placeholder="${esc(L('Write to Pip…', 'Напишите Пипу…', 'Tulis ke Pip…'))}" data-enter="ask">
+    <div class="row wh-ask"><label class="sr" for="ask">${esc(t.tell)}</label><input id="ask" class="field" placeholder="${esc(S.askHint ? L('For example: ', 'Например: ', 'Misalnya: ') + S.askHint : L('Write to Pip…', 'Напишите Пипу…', 'Tulis ke Pip…'))}" data-enter="ask">
     <button class="iconbtn wh-send" data-act="ask" aria-label="${esc(L('Send', 'Отправить', 'Kirim'))}">${ICON.go}</button></div></div></div></section>
   ${(() => { const live = (S.projects || []).filter((k) => projState(k)[1] !== '#15803d').slice(0, 3);
     return live.length ? `<section class="wh-sec"><h2 class="wh-h2">${esc(L('In progress', 'В работе', 'Sedang dikerjakan'))}</h2><div class="stack" style="gap:8px">${projCards(live)}</div></section>` : ''; })()}
-  <section class="wh-sec"><h2 class="wh-h2">${esc(L('What shall we make?', 'Что хотите сделать?', 'Mau membuat apa?'))}</h2>
-  <div class="wh-grid">${CORE().map(([sec, task, tt, line]) => { const k = taskById(sec, task) || { ex: [] };
-    return `<div class="wh-card"><button class="wh-head" data-act="open" data-sec="${sec}" data-task="${task}"><span class="wh-ht"><span class="wh-n">${esc(tt)}</span><span class="wh-l">${esc(line)}</span></span>${ICON.chev}</button>
-      <div class="wh-pv">${[0, 1, 2].map((i) => { const e = (k.ex || []).filter((x) => !('ph' in x)).at(i); return e ? `<button class="ex" data-act="open" data-sec="${sec}" data-task="${task}" data-occ="${e.occ || ''}" aria-label="${esc(tt)}">${media(e)}</button>` : `<button class="ex wh-empty" data-act="open" data-sec="${sec}" data-task="${task}" aria-label="${esc(tt)}"></button>`; }).join('')}</div></div>`; }).join('')}</div></section>
-  <section class="wh-sec"><h2 class="wh-h2">${esc(L('More', 'Ещё', 'Lainnya'))}</h2>
-  <div class="wh-more">${SECTIONS().filter((s) => !HIDDEN_SECTIONS.includes(s.id)).map((s) => `<button class="intent" data-act="sec" data-sec="${s.id}"><span class="thumb" style="flex-basis:64px;width:64px;height:64px">${media(s.cover)}</span><span style="flex-grow:1;min-width:0;align-self:center;display:flex;flex-direction:column;gap:3px"><span style="font-size:18px;font-weight:700">${esc(s.t)}</span><span style="font-size:15px;line-height:1.35;color:var(--muted)">${esc(s.line || '')}</span></span>${ICON.chev}</button>`).join('')}</div></section>
+  ${homeTiles()}
   ${footer()}</div>`;
 }
 function vSection() {
