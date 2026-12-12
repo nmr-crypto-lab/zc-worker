@@ -372,6 +372,18 @@ svg.pip{cursor:pointer}
 .hmini .hdr .ph{padding:6px 16px 8px}.hmini .hdr .ph-in{align-items:center}.hmini .hdr .pip{width:40px;height:40px}
 .hdr .pfloat{animation:none}
 @media (min-width:900px){.hdr .ph{padding:12px 24px 12px}.hdr .ph .hbub{font-size:17px;padding:11px 16px}.hdr .ph .wh-ask .field{height:48px}.hdr .ph .wh-send{width:48px;height:48px}.hmini .hdr .pip{width:48px;height:48px}}
+/* conversation */
+.ph-log{align-self:flex-start;font-size:14px;margin-top:-2px}.hmini .hdr .ph-log{display:none}
+.lg{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column}
+.lg-top{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--card);border-bottom:1px solid var(--line);font-size:18px}
+.lg-msgs{flex:1;overflow-y:auto;padding:14px 14px 20px;display:flex;flex-direction:column;gap:10px}
+.lg-row{display:flex;align-items:flex-end;gap:8px;max-width:88%}
+.lg-m{background:var(--card);border-radius:18px 18px 18px 6px;padding:10px 13px;font-size:16px;line-height:1.35;box-shadow:0 1px 3px rgba(48,43,39,.08)}
+.lg-m.me{align-self:flex-end;max-width:85%;background:var(--acc-bg);border-radius:18px 18px 6px 18px}
+.lg-ideas{margin:6px 0 0;padding-left:20px;font-weight:700}.lg-go{width:auto;min-height:42px;font-size:15px;margin-top:8px;padding:0 16px}
+.lg-empty{color:var(--muted);text-align:center;margin-top:30px}
+.lg-ask{gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line)}.lg-ask .field{height:48px}.lg-ask .wh-send{width:48px;height:48px}
+@media (min-width:900px){.lg{inset:0 0 0 auto;width:420px;box-shadow:-10px 0 34px rgba(48,43,39,.16);border-left:1px solid var(--line)}body.lgon{padding-right:420px}body.lgon .hdr{right:420px}body.lgon .dock{left:calc(50% - 210px)}}
 /* dock */
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(255,253,250,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
 .dock-in{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));max-width:520px;margin:0 auto}
@@ -897,7 +909,7 @@ function pipHead(o) {
   return `<section class="ph"><div class="ph-in"><div class="pfloat">${pipLive(innerWidth >= 900 ? 76 : 48, live ? '' : o.mood)}</div>
     <div class="wh-col"><div id="hstage">${live ? hStage() : `<div class="hbub" aria-live="polite">${esc(o.say || '')}</div>`}</div>
     <div class="row wh-ask"><label class="sr" for="${act === 'ask' ? 'ask' : 'kc-ask'}">${esc(L('Write to Pip', 'Написать Пипу', 'Tulis ke Pip'))}</label><input id="${act === 'ask' ? 'ask' : 'kc-ask'}" class="field" placeholder="${esc(ph)}" data-enter="${act}" ${o.busy ? 'disabled' : ''}>
-    <button class="iconbtn wh-send" data-act="${act}" aria-label="${esc(L('Send', 'Отправить', 'Kirim'))}" ${o.busy ? 'disabled' : ''}>${ICON.go}</button></div>${o.chips || ''}</div></div></section>`;
+    <button class="iconbtn wh-send" data-act="${act}" aria-label="${esc(L('Send', 'Отправить', 'Kirim'))}" ${o.busy ? 'disabled' : ''}>${ICON.go}</button></div>${o.chips || ''}${lgLink()}</div></div></section>`;
 }
 function topBar(opts = {}) {
   if (opts.pip) return `<div class="hdr-sp"></div><header class="hdr">${topBar0(opts)}${pipHead(opts.pip)}</header>`;
@@ -1035,12 +1047,13 @@ function hStage() {
     ${x ? `<div class="hx ${typing || S.hTyping ? 'later' : ''}" id="hx">${x}</div>` : ''}`;
 }
 function hDraw() {
+  hSave(); lgDraw();
   if (S.screen !== 'home' && S.hHere !== pageKey()) return; const box = $('#hstage'); if (!box) return;
   box.innerHTML = hStage();
   if (S.hTyping) { pipMood('think'); return; }
   const hm = S.hm || [], li = hm.map((m) => !m.me).lastIndexOf(true);
   if (li > (S.hShown == null ? -1 : S.hShown)) {
-    S.hShown = li;
+    S.hShown = li; hdrPeek();
     const el = $('#htext'), full = el ? el.dataset.full : '', m = hm[li];
     pipMood('talk'); let i = 0; clearInterval(hDraw.t); hDraw.busy = true;
     hDraw.t = setInterval(() => {
@@ -1051,15 +1064,25 @@ function hDraw() {
   }
 }
 function hMe(t) { S.hm.forEach((m) => { m.opts = null; }); S.hm.push({ me: true, t }); hDraw(); }
-function hStart() {
+/* one conversation for the whole site, kept between visits (greetings are not kept) */
+function hLoad() {
   if (S.hm) return;
-  S.hm = [];
+  const old = LS.get('chat', []); S.hm = Array.isArray(old) ? old.filter((m) => m && typeof m.t === 'string').slice(-60) : [];
+  S.hShown = S.hm.map((m) => !m.me).lastIndexOf(true);
+}
+function hSave() {
+  if (!S.hm) return;
+  LS.set('chat', S.hm.filter((m) => !m.greet && m.t).slice(-60).map((m) => ({ me: !!m.me, t: m.t, ...(m.offer ? { offer: { sec: m.offer.sec, task: m.offer.task, pre: m.offer.pre || null, cap: m.offer.cap || '' } } : {}), ...(m.ideas ? { ideas: m.ideas } : {}), ...(m.at ? { at: m.at } : {}) })));
+}
+function hStart() {
+  if (S.hStarted) return;
+  S.hStarted = true; hLoad();
   const hist = LS.get('hist', []), last = hist[0] && taskById(hist[0].sec, hist[0].task), d = new Date(), wd = d.getDay(), hr = d.getHours();
   const hi = hr < 11 ? L('Good morning!', 'Доброе утро!', 'Selamat pagi!') : hr < 18 ? L('Hi!', 'Привет!', 'Hai!') : L('Good evening!', 'Добрый вечер!', 'Selamat malam!');
   const hint = wd === 5 || wd === 6 ? [L('“Happy weekend” to the family', '«Хороших выходных» семье', '“Selamat akhir pekan” ke keluarga'), 'quick:1:6'] : hr < 11 ? [L('“Good morning” to mom', '«Доброе утро» маме', '“Selamat pagi” ke ibu'), 'quick:0:0'] : null;
   const opts = [];
   S.askHint = hint ? hint[1] : '';
-  hPip({ t: last ? `${hi} ${L('What shall we make today? Tap below or just write to me.', 'Что сегодня сделаем? Нажмите ниже или просто напишите мне.', 'Mau bikin apa hari ini? Ketuk di bawah atau tulis saja.')}`
+  hPip({ greet: true, t: last ? `${hi} ${L('What shall we make today? Tap below or just write to me.', 'Что сегодня сделаем? Нажмите ниже или просто напишите мне.', 'Mau bikin apa hari ini? Ketuk di bawah atau tulis saja.')}`
     : `${hi} ${L('I’m Pip. What shall we make? Tap below or just write to me.', 'Я Пип. Что сделаем? Нажмите ниже или просто напишите мне.', 'Aku Pip. Mau bikin apa? Ketuk di bawah atau tulis saja.')}`, opts });
 }
 function hNode(n, label) {
@@ -1095,7 +1118,7 @@ function hNode(n, label) {
 }
 function pAsk(v) {
   hdrShow();   // the header input: on home the usual conversation; elsewhere it opens in the header of this page
-  if (S.screen !== 'home') { if (!S.hm) S.hm = []; S.hHere = pageKey(); S.hShown = S.hm.map((m) => !m.me).lastIndexOf(true); render.keep = true; render(); }
+  if (S.screen !== 'home') { hLoad(); S.hHere = pageKey(); S.hShown = S.hm.map((m) => !m.me).lastIndexOf(true); render.keep = true; render(); }
   hAsk(v);
 }
 async function hAsk(v, shown) {
@@ -1129,7 +1152,7 @@ async function hAsk(v, shown) {
 const HA_MIN = 4, HA_MAX = 30;
 function haNew(title) { S.ha = { title: title || '', photos: [], busy: {}, x: null, qi: 0, ans: [], sel: null, editCh: null, list: (S.ha || {}).list }; }
 function hAlbum(say, title) {
-  if (S.screen !== 'home') { if (!S.hm) S.hm = []; go('home', { sec: null }); }
+  if (S.screen !== 'home') { hLoad(); go('home', { sec: null }); }
   if (S.ha && S.ha.x && S.ha.x.status === 'draft') {
     S.ha.sel = null; S.ha.editCh = null; S.hWant = '';
     return hPip({ t: L(`Let’s continue “${S.ha.x.title}”. Tap a photo to change it, or bring it to life.`, `Продолжим альбом «${S.ha.x.title}». Нажмите на фото, чтобы поправить, или оживляйте.`, `Lanjutkan “${S.ha.x.title}”.`), al: 'order', opts: [[L('Start a new album', 'Начать новый альбом', 'Album baru'), 'alnew']] });
@@ -1330,7 +1353,7 @@ const cLangName = (k) => (CLANGS.find((l) => l[0] === k) || [, k])[1];
 const HS_MAX = 3;
 function hsNew(idea) { S.hs = { photos: [], busy: {}, ni: 0, idea: idea || '', variant: 0, x: null, sel: null, step: 'up' }; }
 function hStory(say, idea) {
-  if (S.screen !== 'home') { if (!S.hm) S.hm = []; go('home', { sec: null }); }
+  if (S.screen !== 'home') { hLoad(); go('home', { sec: null }); }
   if (S.hs && S.hs.x && S.hs.step === 'plan') return hsPlan(L('Let’s continue our story.', 'Продолжим нашу историю.', 'Lanjutkan cerita kita.'));
   if (S.hs && S.hs.step === 'making') return hPip({ t: L('Your cartoon is being made:', 'Мультик делается:', 'Kartun sedang dibuat:'), al: 'smaking' });
   hsNew(idea && idea.length > 12 ? idea : '');
@@ -1825,6 +1848,7 @@ async function kAsk(v) {
   try {
     const r = await api('/api/card/ideas', { wish: v, occ: OCC()[S.ans.occ || 0].n, text: made && S.layer ? S.layer.text : cardText(S.ans), lang: S.lang, prev: st.ideas || [] });
     st.say = r.say || ''; if (r.ideas && r.ideas.length) st.ideas = r.ideas;
+    hLoad(); S.hm.push({ me: true, t: v, at: 'card' }, { t: st.say, ideas: (r.ideas || []).map((x) => x.title), at: 'card' }); S.hShown = S.hm.length - 1; hSave(); lgDraw(); hdrPeek();
     st.busy = false;
     if (made && r.ideas && r.ideas.length) { const keep = S.layer; st.say = ''; await startJobs(R.gifcard.jobs(S.ans)); S.layer = keep; return; }
   } catch (e) { st.busy = false; st.say = L('I could not think right now — try again in a moment.', 'Что-то я задумался и не придумал. Попробуйте ещё раз через минутку.', 'Aku belum dapat ide. Coba lagi sebentar lagi.'); }
@@ -2724,6 +2748,27 @@ function vChat() {
 }
 
 /* ---------------- render ---------------- */
+/* the whole conversation with Pip: a full screen on phones (like a WhatsApp chat), a panel on the right on big screens */
+const lgCount = () => (S.hm || LS.get('chat', [])).filter((m) => !m.greet).length;
+function lgLink() { const n = lgCount(); return n > 1 ? `<button class="lnk ph-log" data-act="lgOpen" id="phlog">${esc(L('Whole conversation', 'Весь разговор', 'Seluruh percakapan'))} (${n})</button>` : ''; }
+function lgMsgs() {
+  const hm = (S.hm || []).filter((m) => !m.greet);
+  if (!hm.length) return `<div class="lg-empty">${esc(L('Nothing here yet. Write to Pip below.', 'Пока пусто. Напишите Пипу внизу.', 'Belum ada. Tulis ke Pip di bawah.'))}</div>`;
+  return hm.map((m) => { if (m.me) return `<div class="lg-m me">${esc(m.t)}</div>`;
+    let x = '';
+    if (m.ideas && m.ideas.length) x += `<ol class="lg-ideas">${m.ideas.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>`;
+    if (m.offer && taskById(m.offer.sec, m.offer.task)) x += `<button class="btn lg-go" data-act="hGo" data-sec="${m.offer.sec}" data-task="${m.offer.task}" data-pre="${esc(JSON.stringify(m.offer.pre || null))}">${esc(L('Make: ', 'Сделать: ', 'Buat: ') + taskById(m.offer.sec, m.offer.task).t)}</button>`;
+    return `<div class="lg-row">${pipEl(30)}<div class="lg-m">${esc(m.t)}${x}</div></div>`; }).join('') + (S.hTyping ? `<div class="lg-row">${pipEl(30, false, 'think')}<div class="lg-m"><span class="typing" style="display:inline-flex;padding:2px 0!important"><i></i><i></i><i></i></span></div></div>` : '');
+}
+function vLog() {
+  return `<div class="lg" role="dialog" aria-label="${esc(L('Conversation with Pip', 'Разговор с Пипом', 'Percakapan dengan Pip'))}"><div class="lg-top"><button class="iconbtn" data-act="lgClose" aria-label="${esc(L('Close', 'Закрыть', 'Tutup'))}">${ICON.back}</button>${pipEl(36)}<b>${esc(L('Conversation with Pip', 'Разговор с Пипом', 'Percakapan dengan Pip'))}</b></div>
+    <div class="lg-msgs" id="lgm">${lgMsgs()}</div>
+    <div class="row lg-ask"><input id="lg-in" class="field" placeholder="${esc(L('Write to Pip…', 'Напишите Пипу…', 'Tulis ke Pip…'))}" data-enter="lgSend"><button class="iconbtn wh-send" data-act="lgSend" aria-label="${esc(L('Send', 'Отправить', 'Kirim'))}">${ICON.go}</button></div></div>`;
+}
+function lgDraw() {
+  const m = $('#lgm'); if (m) { m.innerHTML = lgMsgs(); m.scrollTop = m.scrollHeight; }
+  const l = $('#phlog'), n = lgCount(); if (l) l.textContent = `${L('Whole conversation', 'Весь разговор', 'Seluruh percakapan')} (${n})`;
+}
 /* the fixed header (top bar + Pip): the spacer keeps its full height in the page; once you scroll, the bubble folds away
    and only Pip + the input stay. The spacer never changes then, so nothing under it jumps. */
 let hdrRO = null;
@@ -2733,7 +2778,17 @@ function hdrFit() {
   const set = () => { if (!document.body.classList.contains('hmini')) sp.style.height = h.offsetHeight + 'px'; };
   set(); hdrRO = new ResizeObserver(set); hdrRO.observe(h); hdrMini();
 }
-function hdrMini() { const on = !!$('.hdr') && scrollY > 60; if (on !== document.body.classList.contains('hmini')) document.body.classList.toggle('hmini', on); }
+let hdrY = 0, hdrPeekT = 0;
+function hdrMini() {
+  const y = scrollY, dy = y - hdrY; hdrY = y;
+  let on = document.body.classList.contains('hmini');
+  if (!$('.hdr') || y <= 60) on = false;
+  else if (Date.now() < hdrPeekT) on = false;
+  else if (dy > 3) on = true;
+  else if (dy < -3) on = false;
+  if (on !== document.body.classList.contains('hmini')) document.body.classList.toggle('hmini', on);
+}
+function hdrPeek() { if (scrollY > 60) { hdrPeekT = Date.now() + 4000; document.body.classList.remove('hmini'); } }
 addEventListener('scroll', hdrMini, { passive: true });
 function hdrShow() { if (scrollY > 0) scrollTo({ top: 0, behavior: 'smooth' }); }   // you wrote to Pip while scrolled: bring his bubble back
 function render() {
@@ -2756,10 +2811,12 @@ function render() {
   if (!A18.includes(S.screen) && S.screen !== 'gate' && S.screen !== 'studio') h += dockBar();
   if (S.screen !== 'gate' && S.screen !== 'studio' && !h.includes('class="pip')) h += `<button class="fab" data-act="chatOpen" aria-label="${esc(L('Ask Pip', 'Спросить Пипа', 'Tanya Pip'))}">${pipEl(56, A18.includes(S.screen))}</button>`;
   if (S.chatOpen) h += vChat();
+  if (S.logOpen && !A18.includes(S.screen)) h += vLog();
   const sy = window.scrollY, keepScroll = render.keep; render.keep = false;
   $('#app').innerHTML = h;
   window.scrollTo(0, keepScroll ? sy : 0);
-  hdrFit();
+  { const st = $('#hstage'), t = st ? st.textContent.trim() : ''; if (t && render.say && t !== render.say && S.screen === render.sayScreen) hdrPeek(); render.say = t; render.sayScreen = S.screen; }
+  hdrFit(); document.body.classList.toggle('lgon', !!(S.logOpen && $('.lg'))); const lm = $('#lgm'); if (lm) lm.scrollTop = lm.scrollHeight;
   document.querySelectorAll('video:not(.hv)').forEach((v) => { v.muted = true; const p = v.play(); if (p && p.catch) p.catch(() => {}); });   // example videos (.hv) wait for a hover / the middle of the screen
   const m = $('#msgs'); if (m) m.scrollTop = m.scrollHeight;
   const movieOn = S.screen === 'studio' && S.studio.tab === 'movie';
@@ -2936,7 +2993,7 @@ document.addEventListener('click', async (e) => {
   if (/^al[A-Z]/.test(a)) { if (a === 'alClose' && el.classList.contains('sheet') && e.target.closest('[data-stop]')) return; alAct(a, d); return; }
   switch (a) {
     case 'lang': S.lang = d.v; LS.set('lang', S.lang);
-      if (S.hm && !S.hm.some((m) => m.me) && !hQ.length) { clearInterval(hDraw.t); hDraw.busy = false; S.hm = null; S.hShown = null; S.hTyping = false; S.hPend = null; hPip.busy = false; }
+      if (S.hm && S.hm.length && S.hm[S.hm.length - 1].greet && !hQ.length) { clearInterval(hDraw.t); hDraw.busy = false; S.hm.pop(); S.hShown = S.hm.map((m) => !m.me).lastIndexOf(true); S.hStarted = false; S.hTyping = false; S.hPend = null; hPip.busy = false; }
       render.keep = true; render(); break;
     case 'back': back(); break;
     case 'home': go('home', { sec: null }); break;
@@ -2958,7 +3015,7 @@ document.addEventListener('click', async (e) => {
     case 'hAll': S.hAll = !S.hAll; render.keep = true; render(); break;
     case 'preOpen': S.preOpen = true; render.keep = true; render(); break;
     case 'hNode': hNode(d.v, d.l); break;
-    case 'hGo': { const pre = d.pre && d.pre !== 'null' ? JSON.parse(d.pre) : null, has = pre && Object.keys(pre).filter((x) => x !== 'idea').length;
+    case 'hGo': { S.logOpen = false; const pre = d.pre && d.pre !== 'null' ? JSON.parse(d.pre) : null, has = pre && Object.keys(pre).filter((x) => x !== 'idea').length;
       if (d.task === 'album') { hAlbum(null, pre && pre.title); break; }
       if (d.task === 'us') { hStory(null, pre && pre.idea); break; }
       openTask(d.sec, d.task, has ? L('I filled in what I understood. Check it — and tap “Make it”.', 'Я заполнил, что понял. Проверьте — и «Сделать».', 'Sudah kuisi yang kupahami. Cek — lalu “Buat”.') : '');
@@ -2974,6 +3031,9 @@ document.addEventListener('click', async (e) => {
       Object.assign(S, { jobs: b.jobs, ans: b.ans, layer: b.layer, ups: b.ups, picked: b.picked, montaged: b.montaged, upBusy: {} });
       const open = b.jobs.some((j) => !['done', 'error', 'cancelled'].includes(j.status));
       go('flow', { sec: b.sec, task: b.task, step: open ? 'gen' : 'result' }); if (open) poll(); break; }
+    case 'lgOpen': hLoad(); S.logOpen = true; render.keep = true; render(); setTimeout(() => { const i = $('#lg-in'); if (i && innerWidth >= 900) i.focus(); }, 50); break;
+    case 'lgClose': S.logOpen = false; render.keep = true; render(); break;
+    case 'lgSend': { const i = $('#lg-in'), v = i ? i.value : ''; if (!v.trim()) break; i.value = ''; S.screen === 'flow' && S.task === 'gifcard' ? kAsk(v) : pAsk(v); break; }
     case 'chatOpen': S.chatOpen = true; render.keep = true; render(); setTimeout(() => { const i = $('#chat-in'); if (i) i.focus(); }, 50); break;
     case 'chatClose': case 'chatBg': S.chatOpen = false; render.keep = true; render(); break;
     case 'chatSend': { const i = $('#chat-in'); chatSend(i ? i.value : ''); break; }
@@ -3088,6 +3148,7 @@ document.addEventListener('keydown', (e) => {
   if (el.dataset.enter === 'ask') { const v = el.value; if (!v.trim()) return; el.value = ''; pAsk(v); }
   if (el.dataset.enter === 'cline') cAct('cLineDone', {});
   if (el.dataset.enter === 'kAsk') { const v = el.value; el.value = ''; kAsk(v); }
+  if (el.dataset.enter === 'lgSend') { const v = el.value; if (!v.trim()) return; el.value = ''; S.screen === 'flow' && S.task === 'gifcard' ? kAsk(v) : pAsk(v); }
   if (el.dataset.enter === 'chatSend') chatSend(el.value);
 });
 history.replaceState({ s: 'home' }, '');
