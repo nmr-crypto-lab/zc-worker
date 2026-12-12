@@ -349,6 +349,16 @@ svg.pip{cursor:pointer}
 .ph .wh-ask .field{height:48px;font-size:16px}.ph .wh-send{width:48px;height:48px}
 @media (min-width:900px){.ph{padding:22px 24px 6px}.ph-in{gap:26px}.ph .hbub{font-size:18px;padding:13px 18px}.ph .wh-ask .field{height:52px;font-size:17px}.ph .wh-send{width:52px;height:52px}}
 .brandbtn{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer}
+/* home blocks: dock icon + name, then examples (3 on desktop, 2 on phones) */
+.hb{margin-top:22px}.hb:first-child{margin-top:8px}
+.hb-h{display:flex;align-items:center;gap:10px;border:0;background:none;padding:0;color:var(--ink);font-size:20px;font-weight:800;letter-spacing:-.2px;text-align:left;width:100%}
+.hb-h .dk-s{border-radius:10px;flex-shrink:0;box-shadow:0 2px 5px rgba(48,43,39,.18)}.hb-h .dk-s svg{width:21px;height:21px}
+.hb-h span:not(.dk-i){flex:0 1 auto;min-width:0}.hb-go{color:var(--muted);flex-shrink:0}
+.hb-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.hb-g .hb-e{width:100%;height:auto;aspect-ratio:1/1;border:0;border-radius:16px;box-shadow:var(--shadow)}
+.hb-g .hb-e:nth-child(3){display:none}
+@media (min-width:900px){.hb{margin-top:30px}.hb-h{font-size:24px}.hb-h .dk-s{width:42px!important;height:42px!important;border-radius:12px}.hb-h .dk-s svg{width:24px;height:24px}
+  .hb-g{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:14px}.hb-g .hb-e{aspect-ratio:4/3}.hb-g .hb-e:nth-child(3){display:block}.hb-e:hover{transform:translateY(-3px);box-shadow:0 10px 26px rgba(48,43,39,.14)}.hb-e{transition:transform .2s,box-shadow .2s}}
 /* fixed header: top bar + Pip */
 .hdr{position:fixed;top:0;left:0;right:0;z-index:20;background:var(--bg);transition:box-shadow .2s}
 .hdr .top{position:static}
@@ -1610,11 +1620,14 @@ const cover = (k) => (k && k.ex || []).filter((x) => !('ph' in x))[0] || null;
 function wTile(sec, task, title, m, cls) {
   return `<button class="wt ${cls || ''}" data-act="open" data-sec="${sec}" data-task="${task}" data-occ="${(m && m.occ) || ''}"><span class="ex wt-m ${m ? '' : 'wt-none'}">${m ? media(m) : ''}</span><span class="wt-n">${esc(title)}</span></button>`;
 }
-function homeTiles() {
-  const core = CORE().map(([sec, task, tt]) => [sec, task, tt, taskById(sec, task)]);
-  const top = `<div class="wt-grid wt-6">${core.map(([s2, t2, n2, k2]) => wTile(s2, t2, n2, cover(k2))).join('')}</div>`;
+function dockIcon(d, size) { const [c1, c2] = d[4].split(',');
+  return `<span class="dk-i dk-s" style="width:${size}px;height:${size}px;background:linear-gradient(160deg,${c1},${c2})"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${d[5]}</svg></span>`; }
+function homeTiles() {   // one block per dock item: its icon + name, then 3 examples (2 on phones)
+  const blocks = DOCK().map((d) => { const [sec, task, , full] = d, k = taskById(sec, task) || { ex: [] }, ex = (k.ex || []).filter((x) => !('ph' in x)).slice(0, 3);
+    return `<section class="hb"><button class="hb-h" data-act="open" data-sec="${sec}" data-task="${task}">${dockIcon(d, 36)}<span>${esc(full)}</span><svg class="hb-go" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <div class="hb-g">${[0, 1, 2].map((i) => ex[i] ? `<button class="ex hb-e" data-act="open" data-sec="${sec}" data-task="${task}" data-occ="${ex[i].occ || ''}" aria-label="${esc(full)}">${media(ex[i])}</button>` : `<button class="ex hb-e wt-none" data-act="open" data-sec="${sec}" data-task="${task}" aria-label="${esc(full)}"></button>`).join('')}</div></section>`; }).join('');
   const more = SECTIONS().filter((x) => !HIDDEN_SECTIONS.includes(x.id)).map((x) => `<button class="wt wt-s" data-act="sec" data-sec="${x.id}"><span class="ex wt-m">${media(x.cover)}</span><span class="wt-n">${esc(x.t)}</span></button>`).join('');
-  return `<section class="wh-sec">${top}</section><section class="wh-sec"><h2 class="wh-h2">${esc(L('More', 'Ещё', 'Lainnya'))}</h2><div class="wt-grid wt-4">${more}</div></section>`;
+  return `${blocks}<section class="wh-sec"><h2 class="wh-h2">${esc(L('More', 'Ещё', 'Lainnya'))}</h2><div class="wt-grid wt-4">${more}</div></section>`;
 }
 function vHome() {
   const t = TT(); hStart();
