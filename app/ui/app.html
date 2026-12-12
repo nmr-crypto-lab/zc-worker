@@ -120,11 +120,10 @@ svg.pip{cursor:pointer}
 .intent.core{padding:10px;min-height:120px}.intent.core .thumb{flex-basis:100px;width:100px;height:100px}
 .hstagew{display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:6px}
 .pfloat{position:relative;animation:pfl 3.2s ease-in-out infinite}@keyframes pfl{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
-.hpop{position:absolute;left:86%;top:4%;transform:scale(.6);transform-origin:0 100%;opacity:0;width:max-content;max-width:min(150px,calc(50vw - 40px));text-align:left;z-index:3;background:var(--ink);color:#fff;font-size:14px;font-weight:800;padding:6px 12px;border-radius:14px;pointer-events:none}
-.hpop.on{animation:pop 2.2s ease-out}@keyframes pop{0%{opacity:0;transform:scale(.6)}12%,75%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translateY(-10px) scale(1)}}
 #hstage{width:100%;max-width:520px;display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:4px}
 .hbub{position:relative;background:var(--card);border-radius:20px;padding:13px 18px;font-size:18px;font-weight:700;line-height:1.35;box-shadow:0 2px 10px rgba(23,32,51,.1);max-width:100%;min-height:24px}
-.hbub .ghost{color:transparent}.hbub .hdots{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:inline-flex;padding:0!important}
+.hbub .ghost{color:transparent}.hbub .hpoke{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:0 18px;color:var(--acc);animation:hpk .25s ease-out}@keyframes hpk{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
+@media (min-width:900px){.wh-hero .hbub::before{left:-8px;top:50%;margin:-9px 0 0;border:9px solid transparent;border-left:0;border-right-color:var(--card)}.wh-hero .hbub .hpoke{justify-content:flex-start}}.hbub .hdots{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:inline-flex;padding:0!important}
 .hbub::before{content:"";position:absolute;left:50%;top:-8px;margin-left:-9px;border:9px solid transparent;border-top:0;border-bottom-color:var(--card)}
 .hme{align-self:flex-end;background:var(--acc-bg);border-radius:16px 16px 4px 16px;padding:7px 12px;font-size:15px;font-weight:700;max-width:85%;order:-1;margin-bottom:-2px}
 .hx{display:flex;flex-direction:column;gap:10px;width:100%;align-items:center;transition:opacity .35s,transform .35s}.hx.later{opacity:0;transform:translateY(8px);pointer-events:none}
@@ -897,8 +896,11 @@ function pipNow() { const p = $('#hpip'); return p ? ['talk', 'think', 'listen',
 const POKE = () => [L('Hee-hee, that tickles!', 'Хи-хи, щекотно!', 'Hihi, geli!'), L('I’m here! What shall we make?', 'Я тут! Что сделаем?', 'Aku di sini! Mau bikin apa?'), L('Boop!', 'Буп!', 'Bup!'), L('Let’s make someone smile today.', 'Давайте кого-нибудь сегодня порадуем.', 'Ayo buat seseorang tersenyum hari ini.')];
 function pipPoke() {
   pipMood(Math.random() < 0.5 ? 'hop' : 'sway', 1300);
-  const pop = $('#hpop'); if (!pop) return;
-  const ph = POKE(); pop.textContent = ph[Math.floor(Math.random() * ph.length)]; pop.classList.remove('on'); void pop.offsetWidth; pop.classList.add('on');
+  // the reaction appears in Pip's own bubble for a moment (the message underneath keeps its place, so nothing moves)
+  const el = $('#htext'); if (!el || S.hTyping || hDraw.busy) return;
+  const full = el.dataset.full || '', ph = POKE().filter((x) => x !== full), say = ph[Math.floor(Math.random() * ph.length)];
+  el.innerHTML = `<span class="ghost">${esc(full)}</span><span class="hpoke">${esc(say)}</span>`;
+  clearTimeout(pipPoke.t); pipPoke.t = setTimeout(() => { const e2 = $('#htext'); if (e2 && e2.dataset.full === full && !hDraw.busy) e2.textContent = full; }, 1800);
 }
 /* eyes follow the finger / mouse */
 document.addEventListener('pointermove', (e) => {
@@ -948,11 +950,11 @@ function hDraw() {
   if (li > (S.hShown == null ? -1 : S.hShown)) {
     S.hShown = li;
     const el = $('#htext'), full = el ? el.dataset.full : '', m = hm[li];
-    pipMood('talk'); let i = 0; clearInterval(hDraw.t);
+    pipMood('talk'); let i = 0; clearInterval(hDraw.t); hDraw.busy = true;
     hDraw.t = setInterval(() => {
       const e2 = $('#htext'); if (!e2) { clearInterval(hDraw.t); return; }
       i = Math.min(full.length, i + 2); e2.innerHTML = esc(full.slice(0, i)) + `<span class="ghost">${esc(full.slice(i))}</span>`;
-      if (i >= full.length) { clearInterval(hDraw.t); const hx = $('#hx'); if (hx) hx.classList.remove('later'); pipMood(m.offer ? 'happy' : 'idle', m.offer ? 2200 : 0); }
+      if (i >= full.length) { clearInterval(hDraw.t); hDraw.busy = false; const hx = $('#hx'); if (hx) hx.classList.remove('later'); pipMood(m.offer ? 'happy' : 'idle', m.offer ? 2200 : 0); }
     }, 28);
   }
 }
@@ -964,7 +966,7 @@ function hStart() {
   const hi = hr < 11 ? L('Good morning!', 'Доброе утро!', 'Selamat pagi!') : hr < 18 ? L('Hi!', 'Привет!', 'Hai!') : L('Good evening!', 'Добрый вечер!', 'Selamat malam!');
   const hint = wd === 5 || wd === 6 ? [L('“Happy weekend” to the family', '«Хороших выходных» семье', '“Selamat akhir pekan” ke keluarga'), 'quick:1:6'] : hr < 11 ? [L('“Good morning” to mom', '«Доброе утро» маме', '“Selamat pagi” ke ibu'), 'quick:0:0'] : null;
   const opts = [];
-  S.askHint = hint ? hint[0] : '';
+  S.askHint = hint ? hint[1] : '';
   hPip({ t: last ? `${hi} ${L('What shall we make today? Tap below or just write to me.', 'Что сегодня сделаем? Нажмите ниже или просто напишите мне.', 'Mau bikin apa hari ini? Ketuk di bawah atau tulis saja.')}`
     : `${hi} ${L('I’m Pip. What shall we make? Tap below or just write to me.', 'Я Пип. Что сделаем? Нажмите ниже или просто напишите мне.', 'Aku Pip. Mau bikin apa? Ketuk di bawah atau tulis saja.')}`, opts });
 }
@@ -1532,9 +1534,9 @@ function vHome() {
   if (!S.projT || Date.now() - S.projT > 15000) { S.projT = Date.now(); setTimeout(projLoad, 0); }
   const wide = innerWidth >= 900;
   return `${topBar()}<div class="wh-home">
-  <section class="wh-hero"><div class="hstagew"><div class="pfloat">${pipLive(wide ? 128 : 104)}<div class="hpop" id="hpop"></div></div>
+  <section class="wh-hero"><div class="hstagew"><div class="pfloat">${pipLive(wide ? 128 : 104)}</div>
     <div class="wh-col"><div id="hstage">${hStage()}</div>
-    <div class="row wh-ask"><label class="sr" for="ask">${esc(t.tell)}</label><input id="ask" class="field" placeholder="${esc(S.askHint ? L('For example: ', 'Например: ', 'Misalnya: ') + S.askHint : L('Write to Pip…', 'Напишите Пипу…', 'Tulis ke Pip…'))}" data-enter="ask">
+    <div class="row wh-ask"><label class="sr" for="ask">${esc(t.tell)}</label><input id="ask" class="field" placeholder="${esc(S.askHint ? L('For example: ', 'Например: ', 'Misalnya: ') + (S.askHint === 'quick:1:6' ? L('“Happy weekend” to the family', '«Хороших выходных» семье', '“Selamat akhir pekan” ke keluarga') : L('“Good morning” to mom', '«Доброе утро» маме', '“Selamat pagi” ke ibu')) : L('Write to Pip…', 'Напишите Пипу…', 'Tulis ke Pip…'))}" data-enter="ask">
     <button class="iconbtn wh-send" data-act="ask" aria-label="${esc(L('Send', 'Отправить', 'Kirim'))}">${ICON.go}</button></div></div></div></section>
   ${(() => { const live = (S.projects || []).filter((k) => projState(k)[1] !== '#15803d').slice(0, 3);
     return live.length ? `<section class="wh-sec"><h2 class="wh-h2">${esc(L('In progress', 'В работе', 'Sedang dikerjakan'))}</h2><div class="stack" style="gap:8px">${projCards(live)}</div></section>` : ''; })()}
@@ -2828,7 +2830,9 @@ document.addEventListener('click', async (e) => {
   }
   if (/^al[A-Z]/.test(a)) { if (a === 'alClose' && el.classList.contains('sheet') && e.target.closest('[data-stop]')) return; alAct(a, d); return; }
   switch (a) {
-    case 'lang': S.lang = d.v; LS.set('lang', S.lang); render.keep = true; render(); break;
+    case 'lang': S.lang = d.v; LS.set('lang', S.lang);
+      if (S.hm && !S.hm.some((m) => m.me) && !hQ.length) { clearInterval(hDraw.t); hDraw.busy = false; S.hm = null; S.hShown = null; S.hTyping = false; S.hPend = null; hPip.busy = false; }
+      render.keep = true; render(); break;
     case 'back': back(); break;
     case 'home': go('home', { sec: null }); break;
     case 'sec': go('section', { sec: d.sec }); break;
