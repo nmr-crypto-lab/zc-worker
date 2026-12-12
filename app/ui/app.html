@@ -349,6 +349,19 @@ svg.pip{cursor:pointer}
 .ph .wh-ask .field{height:48px;font-size:16px}.ph .wh-send{width:48px;height:48px}
 @media (min-width:900px){.ph{padding:22px 24px 6px}.ph-in{gap:26px}.ph .hbub{font-size:18px;padding:13px 18px}.ph .wh-ask .field{height:52px;font-size:17px}.ph .wh-send{width:52px;height:52px}}
 .brandbtn{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer}
+/* fixed header: top bar + Pip */
+.hdr{position:fixed;top:0;left:0;right:0;z-index:20;background:var(--bg);transition:box-shadow .2s}
+.hdr .top{position:static}
+.hmini .hdr{box-shadow:0 4px 16px rgba(48,43,39,.1)}
+.hdr .ph{padding:8px 16px 10px}.hdr .ph-in{gap:10px;align-items:flex-start}
+.hdr .ph .wh-col{gap:8px}
+.hdr .ph .hbub{font-size:15px;line-height:1.3;padding:9px 13px}.hdr .ph .hbub::before{top:14px;margin:0}
+.hdr .ph .wh-ask .field{height:44px;font-size:16px}.hdr .ph .wh-send{width:44px;height:44px}
+.hdr .kc-sug2{gap:6px}.hdr .kc-sug2 .chip{min-height:34px;font-size:13px}@media (max-width:599px){.hdr .kc-sug2 .chip:nth-child(n+3){display:none}}
+.hmini .hdr #hstage,.hmini .hdr .kc-sug2{display:none}
+.hmini .hdr .ph{padding:6px 16px 8px}.hmini .hdr .ph-in{align-items:center}.hmini .hdr .pip{width:40px;height:40px}
+.hdr .pfloat{animation:none}
+@media (min-width:900px){.hdr .ph{padding:12px 24px 12px}.hdr .ph .hbub{font-size:17px;padding:11px 16px}.hdr .ph .wh-ask .field{height:48px}.hdr .ph .wh-send{width:48px;height:48px}.hmini .hdr .pip{width:48px;height:48px}}
 /* dock */
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(255,253,250,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
 .dock-in{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));max-width:520px;margin:0 auto}
@@ -871,18 +884,22 @@ const pageKey = () => S.screen + '/' + (S.task || S.sec || '');
 function pipHead(o) {
   const live = o.home || (S.hHere === pageKey() && S.hm && S.hm.length), act = o.act || 'ask';
   const ph = o.ph || (o.home && S.askHint ? L('For example: ', 'Например: ', 'Misalnya: ') + (S.askHint === 'quick:1:6' ? L('“Happy weekend” to the family', '«Хороших выходных» семье', '“Selamat akhir pekan” ke keluarga') : L('“Good morning” to mom', '«Доброе утро» маме', '“Selamat pagi” ke ibu')) : L('Write to Pip…', 'Напишите Пипу…', 'Tulis ke Pip…'));
-  return `<section class="ph"><div class="ph-in"><div class="pfloat">${pipLive(innerWidth >= 900 ? 104 : 64, live ? '' : o.mood)}</div>
+  return `<section class="ph"><div class="ph-in"><div class="pfloat">${pipLive(innerWidth >= 900 ? 76 : 48, live ? '' : o.mood)}</div>
     <div class="wh-col"><div id="hstage">${live ? hStage() : `<div class="hbub" aria-live="polite">${esc(o.say || '')}</div>`}</div>
     <div class="row wh-ask"><label class="sr" for="${act === 'ask' ? 'ask' : 'kc-ask'}">${esc(L('Write to Pip', 'Написать Пипу', 'Tulis ke Pip'))}</label><input id="${act === 'ask' ? 'ask' : 'kc-ask'}" class="field" placeholder="${esc(ph)}" data-enter="${act}" ${o.busy ? 'disabled' : ''}>
     <button class="iconbtn wh-send" data-act="${act}" aria-label="${esc(L('Send', 'Отправить', 'Kirim'))}" ${o.busy ? 'disabled' : ''}>${ICON.go}</button></div>${o.chips || ''}</div></div></section>`;
 }
 function topBar(opts = {}) {
+  if (opts.pip) return `<div class="hdr-sp"></div><header class="hdr">${topBar0(opts)}${pipHead(opts.pip)}</header>`;
+  return topBar0(opts);
+}
+function topBar0(opts) {
   const t = TT();
   return `<div class="top">${opts.back ? `<button class="iconbtn" data-act="back" aria-label="${esc(t.back)}">${ICON.back}</button>` : ''}
     <div class="brand">${opts.adult || opts.studio ? 'Wishly' : `<button class="brandbtn" data-act="home">Wishly</button>`}${opts.adult ? '<span class="tag18">18+</span>' : ''}${opts.studio ? `<span class="tag18" style="background:#172033">${esc(L('Studio', 'Студия', 'Studio'))}</span>` : ''}</div>
     ${!opts.adult ? `<button class="iconbtn" data-act="works" aria-label="${esc(t.works)}" title="${esc(t.works)}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>` : ''}
     <span id="pillbox">${busyPill()}</span>
-    <div class="langs"><button data-act="lang" data-v="${{ en: 'ru', ru: 'id', id: 'en' }[S.lang] || 'en'}" class="on" aria-label="Language">${S.lang.toUpperCase()}</button></div></div>${opts.pip ? pipHead(opts.pip) : ''}`;
+    <div class="langs"><button data-act="lang" data-v="${{ en: 'ru', ru: 'id', id: 'en' }[S.lang] || 'en'}" class="on" aria-label="Language">${S.lang.toUpperCase()}</button></div></div>`;
 }
 /* the dock: one menu for every everyday page, fixed at the bottom like the Mac dock / the phone's app bar.
    Colored "app icons", so a section is known by its color and picture even if the label isn't read.
@@ -1066,7 +1083,8 @@ function hNode(n, label) {
   if (n.startsWith('quick:')) { const [, w, o] = n.split(':'); S.hPre = { who: +w }; return hNode('occ:' + o); }
   if (sec) return hPip({ t: secById(sec).sub, ex: hTasks(sec).map((k) => [sec, k.id]) });
 }
-function pAsk(v) {   // the header input: on home the usual conversation; elsewhere it opens in the header of this page
+function pAsk(v) {
+  hdrShow();   // the header input: on home the usual conversation; elsewhere it opens in the header of this page
   if (S.screen !== 'home') { if (!S.hm) S.hm = []; S.hHere = pageKey(); S.hShown = S.hm.map((m) => !m.me).lastIndexOf(true); render.keep = true; render(); }
   hAsk(v);
 }
@@ -1786,7 +1804,8 @@ function kSeg(act, cur) {
 }
 const KC_SUG = () => [L('For mom, she loves her garden', 'Маме, она обожает свой сад', 'Untuk ibu, dia suka kebunnya'), L('For a friend who loves fishing', 'Другу, он заядлый рыбак', 'Untuk teman yang hobi mancing'), L('For colleagues, we have an office cat', 'Коллегам, у нас в офисе живёт кот', 'Untuk rekan kerja, ada kucing di kantor')];
 const kc = () => S.kc || (S.kc = { ideas: null, busy: false, say: '' });
-async function kAsk(v) {   // the user tells Pip about the person (or what to change) -> 3 ideas; after a result, the new versions start at once
+async function kAsk(v) {
+  hdrShow();   // the user tells Pip about the person (or what to change) -> 3 ideas; after a result, the new versions start at once
   v = (v || '').trim(); if (!v || kc().busy) return;
   const st = kc(), made = S.step === 'gen' || S.step === 'result';
   st.busy = true; st.wish = v; st.say = ''; render.keep = true; render();
@@ -1831,7 +1850,7 @@ function vCard(k, r) {
   } else {
     right = '';
   }
-  const all = made && p.done >= p.n, say = st.busy ? L('Thinking up ideas…', 'Придумываю…', 'Sedang mikir…') : st.say ? st.say : !made ? (st.ideas ? L('Here are my ideas. Make them, or tell me what to change.', 'Вот мои идеи. Делаем — или скажите, что поменять.', 'Ini ide-ideku. Buat, atau bilang apa yang diganti.') : L('Tell me who the card is for and what they love — I will invent 3 cards just for them. Or pick an occasion below.', 'Расскажите, кому открытка и что этот человек любит, — придумаю 3 открытки специально для него. Или просто выберите повод ниже.', 'Ceritakan kartu ini untuk siapa dan apa yang dia suka — aku buat 3 kartu khusus. Atau pilih acara di bawah.')) : !cur ? L('Pick the occasion and the words — I make 3 versions, you send the best one.', 'Выберите повод и надпись — я сделаю 3 варианта, а вы отправите лучший.', 'Pilih acara dan tulisan — aku buat 3 versi, Anda kirim yang terbaik.') : !cur ? L('Making 3 versions. The first one in about a minute — you can leave, I keep them.', 'Делаю 3 варианта. Первый — примерно через минуту. Можно уйти, я всё сохраню.', 'Membuat 3 versi. Yang pertama sekitar semenit — boleh pergi, aku simpan.')
+  const all = made && p.done >= p.n, say = st.busy ? L('Thinking up ideas…', 'Придумываю…', 'Sedang mikir…') : st.say ? st.say : !made ? (st.ideas ? L('Here are my ideas. Make them, or tell me what to change.', 'Вот мои идеи. Делаем — или скажите, что поменять.', 'Ini ide-ideku. Buat, atau bilang apa yang diganti.') : L('Who is the card for, what do they love? I’ll invent 3 cards. Or pick an occasion.', 'Кому открытка и что человек любит? Придумаю 3 открытки. Или выберите повод.', 'Untuk siapa dan dia suka apa? Aku buat 3 kartu. Atau pilih acara.')) : !cur ? L('Pick the occasion and the words — I make 3 versions, you send the best one.', 'Выберите повод и надпись — я сделаю 3 варианта, а вы отправите лучший.', 'Pilih acara dan tulisan — aku buat 3 versi, Anda kirim yang terbaik.') : !cur ? L('Making 3 versions. The first one in about a minute — you can leave, I keep them.', 'Делаю 3 варианта. Первый — примерно через минуту. Можно уйти, я всё сохраню.', 'Membuat 3 versi. Yang pertama sekitar semenit — boleh pergi, aku simpan.')
       : all ? L('Ready! Pick the one you like and send it.', 'Готово! Выберите понравившийся и отправьте.', 'Siap! Pilih yang Anda suka lalu kirim.')
       : L('The first one is ready! The others are on the way.', 'Первый готов! Остальные уже в пути.', 'Yang pertama siap! Sisanya menyusul.');
   if (made) {
@@ -2692,6 +2711,18 @@ function vChat() {
 }
 
 /* ---------------- render ---------------- */
+/* the fixed header (top bar + Pip): the spacer keeps its full height in the page; once you scroll, the bubble folds away
+   and only Pip + the input stay. The spacer never changes then, so nothing under it jumps. */
+let hdrRO = null;
+function hdrFit() {
+  const h = $('.hdr'), sp = $('.hdr-sp'); if (hdrRO) { hdrRO.disconnect(); hdrRO = null; }
+  if (!h || !sp) return;
+  const set = () => { if (!document.body.classList.contains('hmini')) sp.style.height = h.offsetHeight + 'px'; };
+  set(); hdrRO = new ResizeObserver(set); hdrRO.observe(h); hdrMini();
+}
+function hdrMini() { const on = !!$('.hdr') && scrollY > 60; if (on !== document.body.classList.contains('hmini')) document.body.classList.toggle('hmini', on); }
+addEventListener('scroll', hdrMini, { passive: true });
+function hdrShow() { if (scrollY > 0) scrollTo({ top: 0, behavior: 'smooth' }); }   // you wrote to Pip while scrolled: bring his bubble back
 function render() {
   const sec = S.sec && secById(S.sec), th = A18.includes(S.screen) || S.screen === 'gate' ? (A18.includes(S.screen) ? 'th-adult' : '') : (sec && (S.screen === 'section' || S.screen === 'flow') ? sec.th : '');
   document.body.className = th; $('#app').className = th;
@@ -2715,6 +2746,7 @@ function render() {
   const sy = window.scrollY, keepScroll = render.keep; render.keep = false;
   $('#app').innerHTML = h;
   window.scrollTo(0, keepScroll ? sy : 0);
+  hdrFit();
   document.querySelectorAll('video:not(.hv)').forEach((v) => { v.muted = true; const p = v.play(); if (p && p.catch) p.catch(() => {}); });   // example videos (.hv) wait for a hover / the middle of the screen
   const m = $('#msgs'); if (m) m.scrollTop = m.scrollHeight;
   const movieOn = S.screen === 'studio' && S.studio.tab === 'movie';
