@@ -1876,7 +1876,7 @@ function vCard(k, r) {
         <button class="btn3" style="flex:1" data-act="again" ${all ? '' : 'disabled'}>${esc(L('3 more', 'Ещё 3', '3 lagi'))}</button></div>
         <button class="btn3" style="width:100%" data-act="${all ? 'toQs' : 'cancelJobs'}">${esc(all ? L('Another occasion', 'Другой повод', 'Acara lain') : L('Cancel', 'Отменить', 'Batal'))}</button></div></div>`;
   }
-  const chips = !made && !st.ideas && !st.busy ? `<div class="chips kc-sug2">${KC_SUG().map((x) => `<button class="chip" data-act="kAsk" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : '';
+  const chips = '';
   return `${topBar({ back: true, pip: { say, mood: st.busy || (made && !cur) ? 'think' : made ? 'happy' : '', act: 'kAsk', busy: st.busy, chips,
     ph: made ? L('What to change? For example: a puppy instead', 'Что поменять? Например: пусть будет щенок', 'Apa yang diganti? Misalnya: anak anjing saja') : L('Who is it for? What do they love?', 'Кому открытка? Что человек любит?', 'Untuk siapa? Dia suka apa?') } })}<div class="pad kc ${made ? 'kc-made' : ''}"><h1>${esc(k.t)}</h1>
     <div class="kc-grid">${left}${right}</div></div>`;
