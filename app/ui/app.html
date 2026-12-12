@@ -332,6 +332,53 @@ svg.pip{cursor:pointer}
   .sheet{background:rgba(23,32,51,.25)}
   .sheet>div{position:fixed;right:28px;bottom:104px;max-width:420px;border-radius:22px;max-height:72vh;box-shadow:0 12px 40px rgba(23,32,51,.3)}
 }
+/* moving-card page */
+@media (max-width:899px){#app:has(.cta-bar) .fab{bottom:calc(100px + env(safe-area-inset-bottom,0px))}}
+.kc .sub{margin-bottom:4px}
+.kc-grid{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"occ" "left" "ctl";gap:14px;margin-top:12px}
+.kc-made .kc-grid{grid-template-areas:"left" "ctl"}
+.kc-occw{grid-area:occ;min-width:0}.kc-left{grid-area:left;min-width:0}.kc-ctl{grid-area:ctl;min-width:0}
+.kc-h{display:block;font-size:17px;font-weight:900}
+.kc-hrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.kc-occ{display:flex;gap:10px;overflow-x:auto;margin:8px -16px 0;padding:2px 16px 4px;scroll-snap-type:x proximity;scrollbar-width:none}
+.kc-occ::-webkit-scrollbar{display:none}
+.kc-o{flex:0 0 84px;display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;padding:0;scroll-snap-align:start}
+.kc-oi{display:block;width:84px;height:84px;border-radius:16px;overflow:hidden;background:var(--soft);border:3px solid transparent;transition:border-color .15s,transform .15s}
+.kc-oi img{width:100%;height:100%;object-fit:cover;display:block}
+.kc-o.on .kc-oi{border-color:var(--acc);transform:scale(1.04)}
+.kc-on{font-size:12.5px;font-weight:800;line-height:1.2;text-align:center;color:var(--muted)}
+.kc-o.on .kc-on{color:var(--ink)}
+.kc-stage{aspect-ratio:1/1;background:var(--soft);border-radius:22px;box-shadow:var(--shadow)}
+.kc-stage video,.kc-stage img{width:100%;height:100%;object-fit:cover}
+.kc-blur{filter:blur(14px) saturate(.8);transform:scale(1.15);opacity:.55}
+.kc-wait{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center}
+.kc-wait b{font-size:18px}.kc-wait .bar{width:70%}
+.kc-note{margin-top:8px;text-align:center}
+.kc-seg{display:inline-flex;background:var(--soft);border-radius:12px;padding:3px;flex-shrink:0}
+.kc-seg button{border:0;background:none;height:34px;padding:0 12px;border-radius:9px;font-size:13.5px;font-weight:800;color:var(--muted)}
+.kc-seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(48,43,39,.12)}
+.kc-sug{margin-top:10px}.kc-sug .chip{min-height:38px;font-size:14px;padding:0 12px}
+.kc-cta{margin-top:12px}
+.kc-pip{align-items:flex-end;gap:10px;margin-bottom:16px}.kc-pip .bubble{font-size:16px}
+.kc-vs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.kc-v{aspect-ratio:1/1;border-radius:14px;overflow:hidden;border:3px solid transparent;padding:0;background:var(--soft);position:relative;display:flex;align-items:center;justify-content:center}
+.kc-v.on{border-color:var(--acc)}
+.kc-v video{width:100%;height:100%;object-fit:cover;display:block}
+.kc-v-w{background:linear-gradient(100deg,var(--soft) 30%,#f6f0e8 50%,var(--soft) 70%);background-size:300% 100%;animation:kcsh 1.6s linear infinite}
+.kc-v-w span{font-size:22px;font-weight:900;color:var(--chip)}
+.kc-v-x{font-size:13px;font-weight:800;color:var(--muted)}
+@keyframes kcsh{from{background-position:100% 0}to{background-position:-100% 0}}
+@media (prefers-reduced-motion:reduce){.kc-v-w{animation:none}}
+@media (min-width:900px){
+  .kc-grid,.kc-made .kc-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"left occ" "left ctl";column-gap:36px;row-gap:22px;align-items:start;margin-top:18px}
+  .kc-made .kc-grid{grid-template-areas:"left ctl"}
+  .kc-left{position:sticky;top:84px}
+  .kc-occ{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 10px;overflow:visible;margin:10px 0 0;padding:0}
+  .kc-o{flex:none}.kc-oi{width:100%;height:auto;aspect-ratio:1/1}
+  .kc-o:hover .kc-oi{border-color:var(--chip)}.kc-o.on:hover .kc-oi{border-color:var(--acc)}
+  .kc-cta{position:static;background:none;padding:6px 0 0}
+  .kc{max-width:1080px;margin:0 auto}
+}
 /* home (design handoff Dec 2026): Pip on top, six cards with 2-3 example works, then More */
 .wh-home{max-width:1200px;margin:0 auto;padding:0 16px 24px;box-sizing:border-box}
 .wh-hero{padding:14px 0 6px}.wh-hero .hstagew{display:flex;flex-direction:column;align-items:center;gap:6px;max-width:640px;margin:0 auto}
@@ -438,8 +485,8 @@ const TSTYLE_NAMES = () => ({ classic: L('Classic', 'Классика', 'Klasik'
 const NOTEXT = ', no text, no letters, no words, no watermark';
 const R = {
   gifcard: { kind: 'gif', qs: ['occ', 'who', 'text', 'mood'],
-    jobs: (a) => { const o = OCC()[a.occ || 0]; return [0, 1, 2].map(() => ({ family: 'gif', prompt: `${o.scene}, ${MOOD()[a.mood || 0].p}`, motion: o.motion, text: '', text_pos: o.pos })); },
-    layer: (a) => ({ text: textOf(a), style: 'classic', pos: OCC()[a.occ || 0].pos, size: 1 }) },
+    jobs: (a) => { const o = OCC()[a.occ || 0]; return [0, 1, 2].map(() => ({ family: 'gif', prompt: `${o.scene}, ${MOOD()[a.mood || 0].p}`, motion: o.motion, text: '', text_pos: cardPos(a) })); },
+    layer: (a) => ({ text: cardText(a), style: 'classic', pos: cardPos(a), size: 1 }) },
   piccard: { kind: 'pic', qs: ['occ', 'who', 'text', 'mood'], w: 1152, h: 1152,
     prompt: (a) => `beautiful greeting card illustration, ${OCC()[a.occ || 0].scene}, ${MOOD()[a.mood || 0].p}, leave empty space at the ${OCC()[a.occ || 0].pos === 'top' ? 'top' : 'bottom'}${NOTEXT}`,
     layer: (a) => ({ text: textOf(a), style: 'script', pos: OCC()[a.occ || 0].pos, size: 2 }) },
@@ -1488,6 +1535,7 @@ function vSection() {
 }
 function vFlow() {
   const k = taskById(S.sec, S.task), r = R[k.r];
+  if (k.r === 'gifcard') return vCard(k, r);
   if (S.step === 'preview') return vPreview(k);
   if (S.step === 'questions') return vQuestions(k, r);
   if (S.step === 'gen') return vGen(k, r);
@@ -1592,7 +1640,7 @@ function layerCss(lay, forThumb) {
   if (lay.photo && !forThumb) return photoCss(lay.photo) + layerCss({ ...lay, photo: null });
   if (!lay.text) return '';
   const st = TSTYLES[lay.style] || TSTYLES.classic, size = [4.6, 6.6, 9][lay.size == null ? 1 : lay.size] * (st.k || 1) * (forThumb ? 1 : 1);
-  const fam = st.font.replace(/^\d+ \{s\}px /, ''), weight = st.font.split(' ')[0];
+  const fam = st.font.replace(/^\d+ \{s\}px /, '') + ',system-ui,sans-serif', weight = st.font.split(' ')[0];
   const sw = st.stroke ? `-webkit-text-stroke:${(st.sw * size * 0.6).toFixed(2)}cqw ${st.stroke};paint-order:stroke fill;` : '';
   const sh = st.shadow ? `text-shadow:0 0.4cqw 1.6cqw rgba(0,0,0,.55);` : '';
   const color = lay.color || st.fill;
@@ -1638,6 +1686,61 @@ function vEditor(lay, isGif) {
 </div>
     ${isGif ? '' : `<div class="chips" style="margin-top:10px">${[0, 1, 2].map((v) => `<button class="chip ${lay.size === v ? 'on' : ''}" style="min-height:40px;min-width:52px;font-size:14px" data-act="lay" data-k="size" data-v="${v}">${[L('Small', 'Мелко', 'Kecil'), L('Medium', 'Средне', 'Sedang'), L('Large', 'Крупно', 'Besar')][v]}</button>`).join('')}</div>`}
     <div class="small" style="margin-top:8px">${esc(L('Changes are instant — nothing is redrawn.', 'Меняется мгновенно — ничего не перерисовывается.', 'Berubah seketika — tanpa digambar ulang.'))}</div></div>`;
+}
+/* ---------- moving card: one page. Pick the occasion by its example, see your words on it, make 3 versions, pick, send ---------- */
+const cardEx = (k, id) => k.ex.find((e) => e.occ === id) || null;
+const cardText = (a) => a.cardText != null ? a.cardText : (a.textOwn || OCC()[a.occ || 0].cap);
+const cardPos = (a) => a.cardPos || OCC()[a.occ || 0].pos;
+const CARD_TO = () => [L(', Mom!', ', мама!', ', Ibu!'), L(', my dear!', ', родная!', ', sayang!'), L(', friends!', ', друзья!', ', teman-teman!')];
+function cardSugg(a) { const c = OCC()[a.occ || 0].cap, b = c.replace(/!$/, ''); return [c, ...CARD_TO().map((t) => b + t)]; }
+function kSeg(act, cur) {
+  return `<div class="kc-seg" role="group" aria-label="${esc(L('Where the words go', 'Где надпись', 'Posisi tulisan'))}">${[['top', L('Top', 'Сверху', 'Atas')], ['bottom', L('Bottom', 'Снизу', 'Bawah')]].map(([v, n]) =>
+    `<button class="${cur === v ? 'on' : ''}" data-act="${act}" data-k="pos" data-v="${v}" aria-pressed="${cur === v}">${esc(n)}</button>`).join('')}</div>`;
+}
+function vCard(k, r) {
+  const a = S.ans, occs = OCC(), oi = a.occ || 0, o = occs[oi], made = S.step === 'gen' || S.step === 'result';
+  const lay = made && S.layer ? S.layer : { text: cardText(a), style: 'classic', pos: cardPos(a), size: 1 };
+  const { ok, cur } = made ? curOut() : { ok: [], cur: null }, p = made ? jobsProgress() : null, ex = cardEx(k, o.id);
+  let inStage;
+  if (cur) { const mp4 = cur.outputs.find((x) => /\.mp4$/i.test(x.path)); inStage = `<video src="${fileUrl(mp4.path)}" autoplay muted loop playsinline crossorigin="anonymous"></video>`; }
+  else if (made) inStage = `${ex ? `<img class="kc-blur" src="${ex.p}" alt="">` : ''}<div class="kc-wait">${pipEl(84, false, 'think')}<b>${esc(p.msg)}</b><div class="bar"><i style="width:${Math.round(6 + p.frac * 94)}%"></i></div></div>`;
+  else inStage = ex ? `<video src="${ex.v}" poster="${ex.p}" autoplay muted loop playsinline></video>` : '';
+  const stage = `<div class="stage kc-stage" style="container-type:inline-size">${inStage}${cur || !made ? layerCss(lay) : ''}</div>`;
+  const pickedJob = cur || null;
+  const thumbs = made ? `<div class="kc-vs">${S.jobs.map((j, i) => {
+    if (j.status === 'done' && j.outputs && j.outputs.length) { const v = j.outputs.find((x) => /\.mp4$/i.test(x.path)), oiX = ok.indexOf(j);
+      return `<button class="kc-v ${j === pickedJob ? 'on' : ''}" data-act="pick" data-v="${oiX}" aria-label="${esc(L('Version', 'Вариант', 'Versi'))} ${i + 1}"><video src="${fileUrl(v.path)}" autoplay muted loop playsinline></video></button>`; }
+    if (j.status === 'error' || j.status === 'cancelled') return `<div class="kc-v kc-v-x">${esc(L('did not work', 'не вышло', 'gagal'))}</div>`;
+    return `<div class="kc-v kc-v-w"><span>${i + 1}</span></div>`; }).join('')}</div>` : '';
+  const left = `<div class="kc-left">${stage}${thumbs}${made ? '' : `<div class="small kc-note">${esc(L('This is an example. You get 3 new versions with your words.', 'Это пример. Вы получите 3 новых варианта с вашей надписью.', 'Ini contoh. Anda dapat 3 versi baru dengan tulisan Anda.'))}</div>`}</div>`;
+  let right;
+  if (!made) {
+    const sug = cardSugg(a);
+    right = `<div class="kc-occw"><div class="kc-h">${esc(L('Occasion', 'Повод', 'Acara'))}</div>
+      <div class="kc-occ">${occs.map((x, i) => { const e = cardEx(k, x.id);
+        return `<button class="kc-o ${i === oi ? 'on' : ''}" data-act="kOcc" data-v="${i}" aria-pressed="${i === oi}"><span class="kc-oi">${e ? `<img src="${e.p}" alt="" loading="lazy">` : ''}</span><span class="kc-on">${esc(x.n)}</span></button>`; }).join('')}</div></div>
+      <div class="kc-ctl"><div class="kc-hrow"><label class="kc-h" for="kc-text">${esc(L('Words on the card', 'Надпись', 'Tulisan'))}</label>${kSeg('kPos', lay.pos)}</div>
+      <textarea id="kc-text" class="field" rows="2" maxlength="80" data-kc="text" placeholder="${esc(L('No words', 'Без надписи', 'Tanpa tulisan'))}">${esc(lay.text)}</textarea>
+      <div class="chips kc-sug">${sug.map((x) => `<button class="chip ${x === lay.text ? 'on' : ''}" data-act="kTxt" data-v="${esc(x)}">${esc(x)}</button>`).join('')}<button class="chip ${lay.text === '' ? 'on' : ''}" data-act="kTxt" data-v="">${esc(L('No words', 'Без надписи', 'Tanpa tulisan'))}</button></div>
+      <div class="stack cta-bar kc-cta"><button class="btn" data-act="make">${esc(L('Make 3 versions', 'Сделать 3 варианта', 'Buat 3 versi'))}</button>
+      <div class="small" style="text-align:center">${esc(L('About 1–3 minutes. Free.', 'Примерно 1–3 минуты.', 'Sekitar 1–3 menit.'))}</div></div></div>`;
+  } else {
+    const all = p.done >= p.n, say = !cur ? L('Making 3 versions. The first one in about a minute — you can leave, I keep them.', 'Делаю 3 варианта. Первый — примерно через минуту. Можно уйти, я всё сохраню.', 'Membuat 3 versi. Yang pertama sekitar semenit — boleh pergi, aku simpan.')
+      : all ? L('Ready! Pick the one you like and send it.', 'Готово! Выберите понравившийся и отправьте.', 'Siap! Pilih yang Anda suka lalu kirim.')
+      : L('The first one is ready! The others are on the way.', 'Первый готов! Остальные уже в пути.', 'Yang pertama siap! Sisanya menyusul.');
+    right = `<div class="kc-ctl"><div class="row kc-pip">${pipEl(52, false, !cur ? 'think' : 'happy')}<div class="bubble">${esc(say)}</div></div>
+      <div class="kc-hrow"><label class="kc-h" for="kc-ltext">${esc(L('Words on the card', 'Надпись', 'Tulisan'))}</label>${kSeg('lay', lay.pos)}</div>
+      <textarea id="kc-ltext" class="field" rows="2" maxlength="80" data-lay="text" placeholder="${esc(L('No words', 'Без надписи', 'Tanpa tulisan'))}">${esc(lay.text)}</textarea>
+      <div class="small" style="margin-top:6px">${esc(L('Change the words any time — nothing is redrawn.', 'Надпись можно менять сколько угодно — видео не переделывается.', 'Tulisan bisa diganti kapan saja.'))}</div>
+      <div class="stack" style="margin-top:16px">
+        <button class="btn" data-act="share" ${cur ? '' : 'disabled'}>${esc(L('Send', 'Отправить', 'Kirim'))}</button>
+        <div class="row"><button class="btn3" style="flex:1" data-act="download" ${cur ? '' : 'disabled'}>${esc(L('Save', 'Сохранить', 'Simpan'))}</button>
+        <button class="btn3" style="flex:1" data-act="again" ${all ? '' : 'disabled'}>${esc(L('3 more', 'Ещё 3', '3 lagi'))}</button></div>
+        <button class="btn3" style="width:100%" data-act="${all ? 'toQs' : 'cancelJobs'}">${esc(all ? L('Another occasion', 'Другой повод', 'Acara lain') : L('Cancel', 'Отменить', 'Batal'))}</button></div></div>`;
+  }
+  return `${topBar({ back: true })}<div class="pad kc ${made ? 'kc-made' : ''}"><h1>${esc(k.t)}</h1>
+    ${made ? '' : `<p class="sub">${esc(L('Pick the occasion, write your words — I make 3 versions, you send the best one.', 'Выберите повод и надпись — я сделаю 3 варианта, вы отправите лучший.', 'Pilih acara dan tulisan — aku buat 3 versi, Anda kirim yang terbaik.'))}</p>`}
+    <div class="kc-grid">${left}${right}</div></div>`;
 }
 /* my cartoons / comics as projects: always reachable from home and "My works", opened at the step where they are */
 function projState(k) {
@@ -2721,6 +2824,9 @@ document.addEventListener('click', async (e) => {
     case 'chatClose': case 'chatBg': S.chatOpen = false; render.keep = true; render(); break;
     case 'chatSend': { const i = $('#chat-in'); chatSend(i ? i.value : ''); break; }
     case 'toQs': S.step = 'questions'; go('flow'); break;
+    case 'kOcc': S.ans.occ = +d.v; S.ans.cardText = null; S.ans.textOwn = ''; S.ans.cardPos = null; render.keep = true; render(); break;
+    case 'kTxt': S.ans.cardText = d.v; render.keep = true; render(); break;
+    case 'kPos': S.ans.cardPos = d.v; render.keep = true; render(); break;
     case 'ans': S.ans[d.q] = +d.v; if (d.q === 'text') S.ans.textOwn = ''; render.keep = true; render(); break;
     case 'fill': S.ans[d.q] = d.v; render.keep = true; render(); break;
     case 'make': case 'again': {
@@ -2778,6 +2884,8 @@ document.addEventListener('click', async (e) => {
 document.addEventListener('input', (e) => {
   const el = e.target;
   if (el.dataset.q) { S.ans[el.dataset.q] = el.value; return; }
+  if (el.dataset.kc) { S.ans.cardText = el.value; const st = $('.kc-stage'); if (st) { st.querySelectorAll('.layer').forEach((x) => x.remove()); st.insertAdjacentHTML('beforeend', layerCss({ text: el.value, style: 'classic', pos: cardPos(S.ans), size: 1 })); }
+    document.querySelectorAll('.kc-sug .chip').forEach((c) => c.classList.toggle('on', c.dataset.v === el.value)); return; }
   if (el.dataset.cname != null) { const u = S.c.people[+el.dataset.cname]; if (u) u.name = el.value; return; }
   if (el.id === 'c-idea') { S.c.idea = el.value; return; }
   if (el.dataset.lay && S.layer) { S.layer.text = el.value; const st = $('.stage'); if (st) { st.querySelectorAll('.layer').forEach((x) => x.remove()); st.insertAdjacentHTML('beforeend', layerCss(S.layer)); } return; }
