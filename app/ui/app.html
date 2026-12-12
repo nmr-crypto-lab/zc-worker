@@ -370,7 +370,11 @@ svg.pip{cursor:pointer}
 .kc-seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(48,43,39,.12)}
 .kc-sug{margin-top:10px}.kc-sug .chip{min-height:38px;font-size:14px;padding:0 12px}
 .kc-cta{margin-top:12px}
-.kc-top{display:flex;align-items:center;gap:12px;margin-top:12px}.kc-top .bubble{flex-grow:0;font-size:16px;line-height:1.3;border-radius:20px 20px 20px 6px}
+.kc-top{display:flex;align-items:flex-start;gap:14px;margin-top:12px}.kc-col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:10px;max-width:760px}
+.kc-top .bubble{flex-grow:0;font-size:16px;line-height:1.35;border-radius:20px 20px 20px 6px}.kc-top .wh-ask{width:100%}
+.kc-sug2 .chip{min-height:36px;font-size:13.5px;padding:0 12px;font-weight:700}
+.kc-ideas{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:12px 14px;margin-bottom:16px}.kc-ideas ol{margin:0;padding-left:20px;font-size:15px;font-weight:700;line-height:1.6}
+@media (max-width:899px){.kc-top .pip{width:48px;height:48px}}
 .kc-vs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
 .kc-v{aspect-ratio:1/1;border-radius:14px;overflow:hidden;border:3px solid transparent;padding:0;background:var(--soft);position:relative;display:flex;align-items:center;justify-content:center}
 .kc-v.on{border-color:var(--acc)}
@@ -496,7 +500,8 @@ const TSTYLE_NAMES = () => ({ classic: L('Classic', 'Классика', 'Klasik'
 const NOTEXT = ', no text, no letters, no words, no watermark';
 const R = {
   gifcard: { kind: 'gif', qs: ['occ', 'who', 'text', 'mood'],
-    jobs: (a) => { const o = OCC()[a.occ || 0]; return [0, 1, 2].map(() => ({ family: 'gif', prompt: `${o.scene}, ${MOOD()[a.mood || 0].p}`, motion: o.motion, text: '', text_pos: cardPos(a) })); },
+    jobs: (a) => { const o = OCC()[a.occ || 0], ideas = (S.kc && S.kc.ideas) || [];
+      return [0, 1, 2].map((i) => ideas[i] ? { family: 'gif', prompt: ideas[i].scene, motion: ideas[i].motion, text: '', text_pos: cardPos(a) } : { family: 'gif', prompt: `${o.scene}, ${MOOD()[a.mood || 0].p}`, motion: o.motion, text: '', text_pos: cardPos(a) }); },
     layer: (a) => ({ text: cardText(a), style: 'classic', pos: cardPos(a), size: 1 }) },
   piccard: { kind: 'pic', qs: ['occ', 'who', 'text', 'mood'], w: 1152, h: 1152,
     prompt: (a) => `beautiful greeting card illustration, ${OCC()[a.occ || 0].scene}, ${MOOD()[a.mood || 0].p}, leave empty space at the ${OCC()[a.occ || 0].pos === 'top' ? 'top' : 'bottom'}${NOTEXT}`,
@@ -1715,8 +1720,23 @@ function kSeg(act, cur) {
   return `<div class="kc-seg" role="group" aria-label="${esc(L('Where the words go', 'Где надпись', 'Posisi tulisan'))}">${[['top', L('Top', 'Сверху', 'Atas')], ['bottom', L('Bottom', 'Снизу', 'Bawah')]].map(([v, n]) =>
     `<button class="${cur === v ? 'on' : ''}" data-act="${act}" data-k="pos" data-v="${v}" aria-pressed="${cur === v}">${esc(n)}</button>`).join('')}</div>`;
 }
+const KC_SUG = () => [L('For mom, she loves her garden', 'Маме, она обожает свой сад', 'Untuk ibu, dia suka kebunnya'), L('For a friend who loves fishing', 'Другу, он заядлый рыбак', 'Untuk teman yang hobi mancing'), L('For colleagues, we have an office cat', 'Коллегам, у нас в офисе живёт кот', 'Untuk rekan kerja, ada kucing di kantor')];
+const kc = () => S.kc || (S.kc = { ideas: null, busy: false, say: '' });
+async function kAsk(v) {   // the user tells Pip about the person (or what to change) -> 3 ideas; after a result, the new versions start at once
+  v = (v || '').trim(); if (!v || kc().busy) return;
+  const st = kc(), made = S.step === 'gen' || S.step === 'result';
+  st.busy = true; st.wish = v; st.say = ''; render.keep = true; render();
+  try {
+    const r = await api('/api/card/ideas', { wish: v, occ: OCC()[S.ans.occ || 0].n, text: made && S.layer ? S.layer.text : cardText(S.ans), lang: S.lang, prev: st.ideas || [] });
+    st.say = r.say || ''; if (r.ideas && r.ideas.length) st.ideas = r.ideas;
+    st.busy = false;
+    if (made && r.ideas && r.ideas.length) { const keep = S.layer; st.say = ''; await startJobs(R.gifcard.jobs(S.ans)); S.layer = keep; return; }
+  } catch (e) { st.busy = false; st.say = L('I could not think right now — try again in a moment.', 'Что-то я задумался и не придумал. Попробуйте ещё раз через минутку.', 'Aku belum dapat ide. Coba lagi sebentar lagi.'); }
+  render.keep = true; render();
+}
 function vCard(k, r) {
   const a = S.ans, occs = OCC(), oi = a.occ || 0, o = occs[oi], made = S.step === 'gen' || S.step === 'result';
+  const st = kc();
   const lay = made && S.layer ? S.layer : { text: cardText(a), style: 'classic', pos: cardPos(a), size: 1 };
   const { ok, cur } = made ? curOut() : { ok: [], cur: null }, p = made ? jobsProgress() : null, ex = cardEx(k, o.id);
   let inStage;
@@ -1734,7 +1754,9 @@ function vCard(k, r) {
   let right;
   if (!made) {
     const sug = cardSugg(a);
-    right = `<div class="kc-occw"><div class="kc-h">${esc(L('Occasion', 'Повод', 'Acara'))}</div>
+    const ideasB = st.ideas ? `<div class="kc-ideas"><div class="kc-hrow"><span class="kc-h">${esc(L('Pip’s ideas', 'Идеи Пипа', 'Ide Pip'))}</span><button class="lnk" data-act="kNoIdeas">${esc(L('use the example instead', 'вернуться к примеру', 'pakai contoh saja'))}</button></div>
+      <ol>${st.ideas.map((x) => `<li>${esc(x.title)}</li>`).join('')}</ol></div>` : '';
+    right = `<div class="kc-occw">${ideasB}<div class="kc-h">${esc(L('Occasion', 'Повод', 'Acara'))}</div>
       <div class="kc-occ">${occs.map((x, i) => { const e = cardEx(k, x.id);
         return `<button class="kc-o ${i === oi ? 'on' : ''}" data-act="kOcc" data-v="${i}" aria-pressed="${i === oi}"><span class="kc-oi">${e ? `<img src="${e.p}" alt="" loading="lazy">` : ''}</span><span class="kc-on">${esc(x.n)}</span></button>`; }).join('')}</div></div>
       <div class="kc-ctl"><div class="kc-hrow"><label class="kc-h" for="kc-text">${esc(L('Words on the card', 'Надпись', 'Tulisan'))}</label>${kSeg('kPos', lay.pos)}</div>
@@ -1745,7 +1767,7 @@ function vCard(k, r) {
   } else {
     right = '';
   }
-  const all = made && p.done >= p.n, say = !made ? L('Pick the occasion and the words — I make 3 versions, you send the best one.', 'Выберите повод и надпись — я сделаю 3 варианта, а вы отправите лучший.', 'Pilih acara dan tulisan — aku buat 3 versi, Anda kirim yang terbaik.') : !cur ? L('Making 3 versions. The first one in about a minute — you can leave, I keep them.', 'Делаю 3 варианта. Первый — примерно через минуту. Можно уйти, я всё сохраню.', 'Membuat 3 versi. Yang pertama sekitar semenit — boleh pergi, aku simpan.')
+  const all = made && p.done >= p.n, say = st.busy ? L('Thinking up ideas…', 'Придумываю…', 'Sedang mikir…') : st.say ? st.say : !made ? (st.ideas ? L('Here are my ideas. Make them, or tell me what to change.', 'Вот мои идеи. Делаем — или скажите, что поменять.', 'Ini ide-ideku. Buat, atau bilang apa yang diganti.') : L('Tell me who the card is for and what they love — I will invent 3 cards just for them. Or pick an occasion below.', 'Расскажите, кому открытка и что этот человек любит, — придумаю 3 открытки специально для него. Или просто выберите повод ниже.', 'Ceritakan kartu ini untuk siapa dan apa yang dia suka — aku buat 3 kartu khusus. Atau pilih acara di bawah.')) : !cur ? L('Pick the occasion and the words — I make 3 versions, you send the best one.', 'Выберите повод и надпись — я сделаю 3 варианта, а вы отправите лучший.', 'Pilih acara dan tulisan — aku buat 3 versi, Anda kirim yang terbaik.') : !cur ? L('Making 3 versions. The first one in about a minute — you can leave, I keep them.', 'Делаю 3 варианта. Первый — примерно через минуту. Можно уйти, я всё сохраню.', 'Membuat 3 versi. Yang pertama sekitar semenit — boleh pergi, aku simpan.')
       : all ? L('Ready! Pick the one you like and send it.', 'Готово! Выберите понравившийся и отправьте.', 'Siap! Pilih yang Anda suka lalu kirim.')
       : L('The first one is ready! The others are on the way.', 'Первый готов! Остальные уже в пути.', 'Yang pertama siap! Sisanya menyusul.');
   if (made) {
@@ -1759,7 +1781,10 @@ function vCard(k, r) {
         <button class="btn3" style="width:100%" data-act="${all ? 'toQs' : 'cancelJobs'}">${esc(all ? L('Another occasion', 'Другой повод', 'Acara lain') : L('Cancel', 'Отменить', 'Batal'))}</button></div></div>`;
   }
   return `${topBar({ back: true })}<div class="pad kc ${made ? 'kc-made' : ''}"><h1>${esc(k.t)}</h1>
-    <div class="kc-top">${pipEl(64, false, made && !cur ? 'think' : made ? 'happy' : '')}<div class="bubble" aria-live="polite">${esc(say)}</div></div>
+    <div class="kc-top">${pipEl(64, false, st.busy || (made && !cur) ? 'think' : made ? 'happy' : '')}<div class="kc-col"><div class="bubble" aria-live="polite">${esc(say)}</div>
+      <div class="row wh-ask"><label class="sr" for="kc-ask">${esc(L('Write to Pip', 'Написать Пипу', 'Tulis ke Pip'))}</label><input id="kc-ask" class="field" data-enter="kAsk" ${st.busy ? 'disabled' : ''} placeholder="${esc(made ? L('What to change? For example: a puppy instead', 'Что поменять? Например: пусть будет щенок', 'Apa yang diganti? Misalnya: anak anjing saja') : L('Who is it for? What do they love?', 'Кому открытка? Что человек любит?', 'Untuk siapa? Dia suka apa?'))}">
+      <button class="iconbtn wh-send" data-act="kAsk" aria-label="${esc(L('Send', 'Отправить', 'Kirim'))}" ${st.busy ? 'disabled' : ''}>${ICON.go}</button></div>
+      ${!made && !st.ideas && !st.busy ? `<div class="chips kc-sug2">${KC_SUG().map((x) => `<button class="chip" data-act="kAsk" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}</div></div>
     <div class="kc-grid">${left}${right}</div></div>`;
 }
 /* my cartoons / comics as projects: always reachable from home and "My works", opened at the step where they are */
@@ -2782,7 +2807,7 @@ function openTask(sec, task, say) {
   if (CKIND[task] || k.r === 'tale') { Object.assign(S.c, { x: null, kind: CKIND[k.r === 'tale' ? 'tale' : task], task: k.r === 'tale' ? 'tale' : task, view: null, idea: '', err: '', variant: 0, people: [], editing: null }); go('comic', { sec, task }); api('/api/comics').then((l) => { S.c.list = l; if (S.screen === 'comic') { render.keep = true; render(); } }).catch(() => {}); return; }
   if (k.soon || !k.r || !R[k.r]) { toast(TT().soonMsg); go('section', { sec }); return; }   // (story tasks are routed above)
   const b = bgSet(); if (b && b.jobs.some((j) => !['error', 'cancelled'].includes(j.status))) { S.bg = b; bgPoll.open = true; bgPoll(); }
-  S.ans = {}; S.jobs = []; S.layer = null; S.ups = []; S.upBusy = {}; S.montaged = false;
+  S.ans = {}; S.jobs = []; S.layer = null; S.ups = []; S.upBusy = {}; S.montaged = false; S.kc = null;
   go('flow', { sec, task, step: 'questions' });   // the section card already shows the examples
 }
 
@@ -2844,12 +2869,14 @@ document.addEventListener('click', async (e) => {
     case 'chatClose': case 'chatBg': S.chatOpen = false; render.keep = true; render(); break;
     case 'chatSend': { const i = $('#chat-in'); chatSend(i ? i.value : ''); break; }
     case 'toQs': S.step = 'questions'; go('flow'); break;
+    case 'kAsk': { const i = $('#kc-ask'), v = d.v || (i ? i.value : ''); if (i) i.value = ''; await kAsk(v); break; }
+    case 'kNoIdeas': kc().ideas = null; kc().say = ''; render.keep = true; render(); break;
     case 'kOcc': S.ans.occ = +d.v; S.ans.cardText = null; S.ans.textOwn = ''; S.ans.cardPos = null; render.keep = true; render(); break;
     case 'kTxt': S.ans.cardText = d.v; render.keep = true; render(); break;
     case 'kPos': S.ans.cardPos = d.v; render.keep = true; render(); break;
     case 'ans': S.ans[d.q] = +d.v; if (d.q === 'text') S.ans.textOwn = ''; render.keep = true; render(); break;
     case 'fill': S.ans[d.q] = d.v; render.keep = true; render(); break;
-    case 'make': case 'again': {
+    case 'make': case 'again': { if (S.kc) S.kc.say = '';
       const k = taskById(S.sec, S.task), r = R[k.r], ups = S.ups.filter(Boolean);
       if (Object.keys(S.upBusy).length) { toast(L('Wait a second — the photo is still loading.', 'Секунду — фото ещё загружается.', 'Sebentar — foto masih dimuat.')); break; }
       const need = r.multi ? r.multi[0] : r.ups ? r.ups().length : 0;
@@ -2951,6 +2978,7 @@ document.addEventListener('keydown', (e) => {
   e.preventDefault();
   if (el.dataset.enter === 'ask') { const v = el.value; if (!v.trim()) return; el.value = ''; if (S.screen === 'home') hAsk(v); else chatSend(v); }
   if (el.dataset.enter === 'cline') cAct('cLineDone', {});
+  if (el.dataset.enter === 'kAsk') { const v = el.value; el.value = ''; kAsk(v); }
   if (el.dataset.enter === 'chatSend') chatSend(el.value);
 });
 history.replaceState({ s: 'home' }, '');

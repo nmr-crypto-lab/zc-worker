@@ -866,6 +866,52 @@ async def pip_chat(request: Request):
     return r
 
 
+CARD_IDEAS = """You are Pip, the friendly helper of a greeting-card app. You invent short looping animated greeting cards (5 seconds, square, no sound).
+Formula that people love to forward: ONE cute character doing ONE small gentle action toward the viewer, in a cozy scene that fits the occasion and, above all, the person the card is for.
+Return only JSON: {"say": "...", "ideas": [{"title": "...", "scene": "...", "motion": "..."}, ... exactly 3]}
+- ideas: three clearly different ideas (different character AND setting), each tied to what was said about the person (their hobby, what they love, where they live...).
+- scene: English prompt for an image model: "cute 3D animated <character> <doing/holding...>, <setting>, Pixar style, <light>". Characters are animals, toys or fantasy creatures only: no humans, no real people, no celebrities, no brands or logos. No text, letters or words anywhere in the picture. Wholesome only.
+- motion: English, ONE simple action for a 5-second loop, ending with "its mouth stays closed, not talking".
+- title: 2-5 words in {lang} naming the idea for the user.
+- say: one short warm line in {lang}, Pip's voice, playful, no emoji, introducing the ideas (or saying what changed).
+- If there were earlier ideas and the user asks for a change ("a dog instead of the cat", "add snow"), change only that and keep the rest.
+- If the request is not about a card or is not okay for a family app, return "ideas": [] and a polite "say" that offers a card instead."""
+
+
+@app.post("/api/card/ideas")
+async def card_ideas(request: Request):
+    """Pip invents 3 card ideas from what the user says about the person (or changes the last ones). Nothing is generated here."""
+    b = await request.json()
+    u = me(request)
+    wish = str(b.get("wish") or "")[:400].strip()
+    lang = {"ru": "Russian", "id": "Indonesian"}.get(b.get("lang"), "English")
+    if not wish:
+        raise HTTPException(400, "say something first")
+    if H.prompt_violation(wish, True):
+        ST.event("prompt_refused", u["id"], {"where": "card"})
+        return {"say": {"ru": "С этим не помогу. Давайте сделаем открытку повеселее?", "id": "Itu tidak bisa. Bagaimana kalau kartu yang ceria?"}.get(b.get("lang"), "I can't help with that. How about a cheerful card?"), "ideas": []}
+    if not PIP.allow(u["id"]):
+        raise HTTPException(429, "Pip needs a rest — try again tomorrow")
+    prev = [i for i in (b.get("prev") or []) if isinstance(i, dict)][:3]
+    user = f"Occasion: {str(b.get('occ') or 'just because')[:60]}\nWords on the card: {str(b.get('text') or '')[:80]}\n"
+    if prev:
+        user += "Earlier ideas:\n" + "\n".join(f"- {str(i.get('title',''))[:60]}: {str(i.get('scene',''))[:300]} / {str(i.get('motion',''))[:200]}" for i in prev) + "\n"
+    user += f"The user says: {wish}"
+    try:
+        r = await asyncio.to_thread(llm.ask_json, CARD_IDEAS.replace("{lang}", lang), user, max_tokens=1200, timeout=60)
+    except llm.NotConfigured as e:
+        raise HTTPException(503, str(e))
+    except Exception as e:
+        raise HTTPException(502, f"pip: {str(e)[:200]}")
+    ideas = []
+    for i in (r.get("ideas") or [])[:3]:
+        sc, mo = str(i.get("scene") or "")[:600], str(i.get("motion") or "")[:300]
+        if sc and mo and not H.prompt_violation(sc, True):
+            ideas.append({"title": str(i.get("title") or "")[:60], "scene": sc, "motion": mo})
+    ST.event("card_ideas", u["id"], {"n": len(ideas), "change": bool(prev)})
+    return {"say": str(r.get("say") or "")[:300], "ideas": ideas}
+
+
 # ------------------------------------------------------------------ family album
 def _album_or_404(request, aid):
     a = AL.load(aid)
