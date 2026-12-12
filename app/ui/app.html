@@ -124,6 +124,7 @@ svg.pip{cursor:pointer}
 .hpop.on{animation:pop 2.2s ease-out}@keyframes pop{0%{opacity:0;transform:scale(.6)}12%,75%{opacity:1;transform:scale(1)}100%{opacity:0;transform:translateY(-10px) scale(1)}}
 #hstage{width:100%;max-width:520px;display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:4px}
 .hbub{position:relative;background:var(--card);border-radius:20px;padding:13px 18px;font-size:18px;font-weight:700;line-height:1.35;box-shadow:0 2px 10px rgba(23,32,51,.1);max-width:100%;min-height:24px}
+.hbub .ghost{color:transparent}.hbub .hdots{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:inline-flex;padding:0!important}
 .hbub::before{content:"";position:absolute;left:50%;top:-8px;margin-left:-9px;border:9px solid transparent;border-top:0;border-bottom-color:var(--card)}
 .hme{align-self:flex-end;background:var(--acc-bg);border-radius:16px 16px 4px 16px;padding:7px 12px;font-size:15px;font-weight:700;max-width:85%;order:-1;margin-bottom:-2px}
 .hx{display:flex;flex-direction:column;gap:10px;width:100%;align-items:center;transition:opacity .35s,transform .35s}.hx.later{opacity:0;transform:translateY(8px);pointer-events:none}
@@ -359,7 +360,7 @@ svg.pip{cursor:pointer}
 .kc-seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(48,43,39,.12)}
 .kc-sug{margin-top:10px}.kc-sug .chip{min-height:38px;font-size:14px;padding:0 12px}
 .kc-cta{margin-top:12px}
-.kc-pip{align-items:flex-end;gap:10px;margin-bottom:16px}.kc-pip .bubble{font-size:16px}
+.kc-top{display:flex;align-items:center;gap:12px;margin-top:12px}.kc-top .bubble{flex-grow:0;font-size:16px;line-height:1.3;border-radius:20px 20px 20px 6px}
 .kc-vs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
 .kc-v{aspect-ratio:1/1;border-radius:14px;overflow:hidden;border:3px solid transparent;padding:0;background:var(--soft);position:relative;display:flex;align-items:center;justify-content:center}
 .kc-v.on{border-color:var(--acc)}
@@ -849,8 +850,8 @@ function hPip(msgs) {   // queue one or more Pip messages
 function hNext() {
   const m = hQ.shift();
   if (!m) { hPip.busy = false; return; }
-  hPip.busy = true; S.hTyping = true; hDraw();
-  setTimeout(() => { S.hTyping = false; S.hm.push(m); hDraw(); setTimeout(hNext, 250); }, Math.min(1400, 450 + (m.t || '').length * 12));
+  hPip.busy = true; S.hTyping = true; S.hPend = m; hDraw();
+  setTimeout(() => { S.hTyping = false; S.hPend = null; S.hm.push(m); hDraw(); setTimeout(hNext, 250); }, Math.min(1400, 450 + (m.t || '').length * 12));
 }
 /* ---------------- Pip on the home screen: big, in the centre, alive ----------------
    moods (class on #hpip): idle · talk (mouth moves while the text types) · think (waiting) · listen (typing to him) · happy · wave · hop */
@@ -903,7 +904,8 @@ document.addEventListener('focusout', (e) => { if (e.target.id === 'ask' && pipN
 document.addEventListener('input', (e) => { if (e.target.id === 'ask' && pipNow() !== 'think') pipMood('listen'); });
 /* the stage: your last words, Pip's last message (typed out while he talks), and what he offers */
 function hStage() {
-  const hm = S.hm || [], li = hm.map((m) => !m.me).lastIndexOf(true), m = hm[li] || { t: '' }, me = hm.length && hm[hm.length - 1].me ? hm[hm.length - 1] : (li > 0 && hm[li - 1].me ? hm[li - 1] : null);
+  // the coming message is laid out (invisible) while Pip "types", so nothing below jumps when the text appears
+  const hm = S.hTyping && S.hPend ? [...(S.hm || []), S.hPend] : (S.hm || []), li = hm.map((m) => !m.me).lastIndexOf(true), m = hm[li] || { t: '' }, me = hm.length && hm[hm.length - 1].me ? hm[hm.length - 1] : (li > 0 && hm[li - 1].me ? hm[li - 1] : null);
   const typing = li > (S.hShown == null ? -1 : S.hShown);
   let x = '';
   if (m.ex) x += `<div class="hscroll" style="margin:0 -16px;padding:2px 16px">${m.ex.map(([s, t]) => { const k = taskById(s, t); if (!k) return ''; const e = (k.ex || [])[0];
@@ -920,8 +922,8 @@ function hStage() {
   else if (li === hm.length - 1 && !S.hTyping && S.ha && S.ha.x && ['draft', 'making'].includes(S.ha.x.status) && !m.offer && !m.ex) x += `<button class="lnk" data-act="haBack">${esc(L('Back to the album', 'Вернуться к альбому', 'Kembali ke album'))}</button>`;
   if (m.opts && li === hm.length - 1) x += `<div class="chips" style="justify-content:center">${m.opts.map((o) => typeof o === 'string' ? [o, 'say:' + o] : o).map(([l, n]) => `<button class="chip" data-act="hNode" data-v="${esc(n)}" data-l="${esc(l)}">${esc(l)}</button>`).join('')}</div>`;
   return `${me ? `<div class="hme">${esc(me.t)}</div>` : ''}
-    <div class="hbub">${S.hTyping ? '<span class="typing" style="display:inline-flex;padding:4px 0!important;box-shadow:none;background:none"><i></i><i></i><i></i></span>' : `<span id="htext" data-full="${esc(m.t || '')}">${typing ? '' : esc(m.t || '')}</span>`}</div>
-    ${!S.hTyping && x ? `<div class="hx ${typing ? 'later' : ''}" id="hx">${x}</div>` : ''}`;
+    <div class="hbub">${S.hTyping ? `<span class="ghost">${esc(m.t || '')}</span><span class="typing hdots"><i></i><i></i><i></i></span>` : `<span id="htext" data-full="${esc(m.t || '')}">${typing ? `<span class="ghost">${esc(m.t || '')}</span>` : esc(m.t || '')}</span>`}</div>
+    ${x ? `<div class="hx ${typing || S.hTyping ? 'later' : ''}" id="hx">${x}</div>` : ''}`;
 }
 function hDraw() {
   if (S.screen !== 'home') return; const box = $('#hstage'); if (!box) return;
@@ -934,7 +936,7 @@ function hDraw() {
     pipMood('talk'); let i = 0; clearInterval(hDraw.t);
     hDraw.t = setInterval(() => {
       const e2 = $('#htext'); if (!e2) { clearInterval(hDraw.t); return; }
-      i = Math.min(full.length, i + 2); e2.textContent = full.slice(0, i);
+      i = Math.min(full.length, i + 2); e2.innerHTML = esc(full.slice(0, i)) + `<span class="ghost">${esc(full.slice(i))}</span>`;
       if (i >= full.length) { clearInterval(hDraw.t); const hx = $('#hx'); if (hx) hx.classList.remove('later'); pipMood(m.offer ? 'happy' : 'idle', m.offer ? 2200 : 0); }
     }, 28);
   }
@@ -1725,11 +1727,13 @@ function vCard(k, r) {
       <div class="stack cta-bar kc-cta"><button class="btn" data-act="make">${esc(L('Make 3 versions', 'Сделать 3 варианта', 'Buat 3 versi'))}</button>
       <div class="small" style="text-align:center">${esc(L('About 1–3 minutes. Free.', 'Примерно 1–3 минуты.', 'Sekitar 1–3 menit.'))}</div></div></div>`;
   } else {
-    const all = p.done >= p.n, say = !cur ? L('Making 3 versions. The first one in about a minute — you can leave, I keep them.', 'Делаю 3 варианта. Первый — примерно через минуту. Можно уйти, я всё сохраню.', 'Membuat 3 versi. Yang pertama sekitar semenit — boleh pergi, aku simpan.')
+    right = '';
+  }
+  const all = made && p.done >= p.n, say = !made ? L('Pick the occasion and the words — I make 3 versions, you send the best one.', 'Выберите повод и надпись — я сделаю 3 варианта, а вы отправите лучший.', 'Pilih acara dan tulisan — aku buat 3 versi, Anda kirim yang terbaik.') : !cur ? L('Making 3 versions. The first one in about a minute — you can leave, I keep them.', 'Делаю 3 варианта. Первый — примерно через минуту. Можно уйти, я всё сохраню.', 'Membuat 3 versi. Yang pertama sekitar semenit — boleh pergi, aku simpan.')
       : all ? L('Ready! Pick the one you like and send it.', 'Готово! Выберите понравившийся и отправьте.', 'Siap! Pilih yang Anda suka lalu kirim.')
       : L('The first one is ready! The others are on the way.', 'Первый готов! Остальные уже в пути.', 'Yang pertama siap! Sisanya menyusul.');
-    right = `<div class="kc-ctl"><div class="row kc-pip">${pipEl(52, false, !cur ? 'think' : 'happy')}<div class="bubble">${esc(say)}</div></div>
-      <div class="kc-hrow"><label class="kc-h" for="kc-ltext">${esc(L('Words on the card', 'Надпись', 'Tulisan'))}</label>${kSeg('lay', lay.pos)}</div>
+  if (made) {
+    right = `<div class="kc-ctl"><div class="kc-hrow"><label class="kc-h" for="kc-ltext">${esc(L('Words on the card', 'Надпись', 'Tulisan'))}</label>${kSeg('lay', lay.pos)}</div>
       <textarea id="kc-ltext" class="field" rows="2" maxlength="80" data-lay="text" placeholder="${esc(L('No words', 'Без надписи', 'Tanpa tulisan'))}">${esc(lay.text)}</textarea>
       <div class="small" style="margin-top:6px">${esc(L('Change the words any time — nothing is redrawn.', 'Надпись можно менять сколько угодно — видео не переделывается.', 'Tulisan bisa diganti kapan saja.'))}</div>
       <div class="stack" style="margin-top:16px">
@@ -1739,7 +1743,7 @@ function vCard(k, r) {
         <button class="btn3" style="width:100%" data-act="${all ? 'toQs' : 'cancelJobs'}">${esc(all ? L('Another occasion', 'Другой повод', 'Acara lain') : L('Cancel', 'Отменить', 'Batal'))}</button></div></div>`;
   }
   return `${topBar({ back: true })}<div class="pad kc ${made ? 'kc-made' : ''}"><h1>${esc(k.t)}</h1>
-    ${made ? '' : `<p class="sub">${esc(L('Pick the occasion, write your words — I make 3 versions, you send the best one.', 'Выберите повод и надпись — я сделаю 3 варианта, вы отправите лучший.', 'Pilih acara dan tulisan — aku buat 3 versi, Anda kirim yang terbaik.'))}</p>`}
+    <div class="kc-top">${pipEl(64, false, made && !cur ? 'think' : made ? 'happy' : '')}<div class="bubble" aria-live="polite">${esc(say)}</div></div>
     <div class="kc-grid">${left}${right}</div></div>`;
 }
 /* my cartoons / comics as projects: always reachable from home and "My works", opened at the step where they are */
