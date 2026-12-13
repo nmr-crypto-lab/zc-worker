@@ -167,3 +167,78 @@ def make(inp, job_id, progress=None, cancel=None):
 def prompt_bad(text):
     import handler as H
     return H.prompt_violation(text, True)
+
+
+# ---------------------------------------------------------------------------------------------- story clips
+# "Like the ones people forward": a real-looking animal at home behaving like a person, a 2-3 beat story with a
+# reaction to the viewer, ~10 s, vertical. Still (photo-real) -> Wan part 1 -> its last frame -> Wan part 2 -> joined.
+STORY_W, STORY_H, STORY_LEN = 480, 832, 81          # 9:16-ish, 81 frames = ~5 s per part at 16 fps
+PHOTO = ("photorealistic candid smartphone video still, real animal, natural indoor home lighting, "
+         "ordinary cozy home, slightly imperfect amateur framing, sharp focus, no text, no letters")
+
+
+def _last_frame(video, out):
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-sseof", "-0.08", "-i", video, "-frames:v", "1", "-update", "1", out],
+                   check=True, timeout=60)
+    return out
+
+
+def make_story(inp, job_id, progress=None, cancel=None):
+    """inp: prompt (the scene), beats (2 motion prompts), photo (bool), text (optional). returns (paths, info)"""
+    if not available():
+        raise ValueError("needs Qwen-Image 2.1 and Wan 2.2 on the volume")
+    prompt, beats = (inp.get("prompt") or "").strip(), [b.strip() for b in (inp.get("beats") or []) if b and b.strip()][:3]
+    if not prompt or not beats:
+        raise ValueError("needs a scene and at least one beat")
+    for t in [prompt, *beats]:
+        if prompt_bad(t):
+            raise ValueError("prompt refused")
+    seed = inp.get("seed"); seed = int(seed) if isinstance(seed, (int, float)) else zc.seed()
+    work, gates, removed, secs = f"gif/.work/{job_id}", [], 0, 0.0
+    n = len(beats) + 1
+
+    def stage(i, name):
+        def cb(st):
+            if progress:
+                progress({**st, "detail": f"{i}/{n} {name} · {st.get('detail') or ''}".strip(" ·")})
+        return cb
+    style = PHOTO if inp.get("photo", True) else "bright, warm, beautiful 3D animated film still, no text, no letters"
+    wf = T.build("qwen_image21", prompt=f"{prompt}, {style}", negative="text, letters, watermark, logo, cartoon, illustration, 3d render, cgi" if inp.get("photo", True) else "text, letters, watermark, logo",
+                 seed=seed, width=768, height=1344, prefix=f"{work}_still")
+    kept, info = zc.run(wf, {"job": job_id, "family": "gif", "step": "still", "seed": seed}, progress=stage(1, "picture"), cancel=cancel)
+    gates += info["gate"]; removed += info["removed"]; secs += info["secs"]
+    if not kept:
+        raise ValueError("the picture was removed by the age filter")
+    img, parts = kept[0], []
+    for i, beat in enumerate(beats):
+        name = zc.upload_image(img)
+        wf2 = T.build("wan22_i2v", image=name, mp4=True, seed=seed + i, loras={},
+                      prompt=f"{beat}. Realistic natural movement, handheld phone video, the camera barely moves",
+                      negative="static, blurry, distorted, low quality, morphing, extra limbs, talking, lip sync, speaking words",
+                      width=STORY_W, height=STORY_H, length=STORY_LEN, prefix=f"{work}_part{i}")
+        k2, info2 = zc.run(wf2, {"job": job_id, "family": "gif", "step": f"part{i}", "seed": seed + i},
+                           progress=stage(i + 2, "animation"), cancel=cancel)
+        gates += info2["gate"]; removed += info2["removed"]; secs += info2["secs"]
+        if not k2:
+            raise ValueError("the animation was removed by the age filter")
+        parts.append(k2[0])
+        img = _last_frame(k2[0], f"{P.ROOT}/output/{work}_end{i}.png")
+    os.makedirs(f"{P.ROOT}/output/gif", exist_ok=True)
+    lst = f"{P.ROOT}/output/{work}_parts.txt"
+    with open(lst, "w") as f:
+        for i, pth in enumerate(parts):   # each next part starts on the previous last frame: drop that duplicate
+            f.write(f"file '{pth}'\n" + ("" if i == 0 else "inpoint 0.0625\n"))
+    joined = f"{P.ROOT}/output/{work}_joined.mp4"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, "-r", str(FPS),
+                    "-c:v", "libx264", "-crf", "20", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", joined],
+                   check=True, timeout=300)
+    base = f"{P.ROOT}/output/gif/{job_id}"
+    text = (inp.get("text") or "").strip()[:80]
+    if text:
+        w, h, _ = _probe(joined)
+        png = text_layer(text, w, h, inp.get("text_pos") or "bottom", out=base + ".text.png")
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", joined, "-i", png, "-filter_complex", "[0:v][1:v]overlay=0:0,format=yuv420p",
+                        "-c:v", "libx264", "-crf", "20", "-preset", "veryfast", "-movflags", "+faststart", "-an", base + ".mp4"], check=True, timeout=300)
+    else:
+        subprocess.run(["cp", joined, base + ".mp4"], check=True)
+    return [base + ".mp4"], {"gate": gates, "removed": removed, "secs": round(secs, 1), "seed": seed}
