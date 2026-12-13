@@ -213,8 +213,8 @@ def make_story(inp, job_id, progress=None, cancel=None):
     for i, beat in enumerate(beats):
         name = zc.upload_image(img)
         wf2 = T.build("wan22_i2v", image=name, mp4=True, seed=seed + i, loras={},
-                      prompt=f"{beat}. Realistic natural movement, handheld phone video, the camera barely moves",
-                      negative="static, blurry, distorted, low quality, morphing, extra limbs, talking, lip sync, speaking words",
+                      prompt=f"{beat}. Only the animal acts, no people and no human hands appear. Realistic natural movement, handheld phone video, the camera barely moves",
+                      negative="static, blurry, distorted, low quality, morphing, extra limbs, human hand, person, people, talking, lip sync, speaking words",
                       width=STORY_W, height=STORY_H, length=STORY_LEN, prefix=f"{work}_part{i}")
         k2, info2 = zc.run(wf2, {"job": job_id, "family": "gif", "step": f"part{i}", "seed": seed + i},
                            progress=stage(i + 2, "animation"), cancel=cancel)
