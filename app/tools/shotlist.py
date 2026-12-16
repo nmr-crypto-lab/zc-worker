@@ -30,7 +30,7 @@ for s in shots:
         out = None
         if kept:
             out = f"{P.ROOT}/output/shots/{s['id']}.mp4"
-            shutil.copy(kept[0], out)
+            shutil.copyfile(kept[0], out)   # copyfile: the network volume refuses copystat
         print(json.dumps({"id": s["id"], "ok": out, "seed": seed, "secs": info["secs"], "wall": round(time.time() - t),
                           "removed": info["removed"]}), flush=True)
     except Exception as e:
